@@ -1,9 +1,11 @@
 // <!-- check-allow: ranked -->
 // <!-- check-allow: profiles -->
 // Parts shared by the Ranked landing, its latest sets, the player pages and the bar's search: numbers and times in
-// player terms, portraits and plates, the rank table, the "This is me" choice, set rows and the player search.
+// player terms, portraits (or chips) and plates, the rank table, the "This is me" choice, set rows and the player
+// search.
 import { CHARACTERS, characterName, playerPath, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { el } from '/assets/js/ranked-ui.mjs?v=8b024de9ed';
+import { el } from '/assets/js/ranked-ui.mjs?v=9fe45fa252';
+import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=29325dc678';
 
 export { el };
 
@@ -66,8 +68,9 @@ export function face(character, size = 40, { label = '', className = '' } = {}) 
     blank.setAttribute('aria-hidden', 'true');
     return blank;
   }
+  if (!pictures.portrait) return chip(id, cls, label);
   const image = el('img');
-  image.src = `/assets/portraits/${id}.png`;
+  image.src = pictures.portrait(id);
   image.alt = label;
   if (label) image.title = label;
   image.width = size;
@@ -84,6 +87,20 @@ export function face(character, size = 40, { label = '', className = '' } = {}) 
   });
   return image;
 }
+// A character's chip in a portrait's place and size: its code on its colour. It is named where the portrait was.
+function chip(id, cls, label) {
+  const { code, colour } = chipOf(id);
+  const box = el('span', cls + ' rk-cc');
+  box.append(el('b', '', code));
+  box.dataset.c = id;
+  box.style.setProperty('--cc', colour);
+  if (label) {
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', label);
+    box.title = label;
+  } else box.setAttribute('aria-hidden', 'true');
+  return box;
+}
 
 export const isRankId = (id) => typeof id === 'string' && /^rank_(0\d|[12]\d|3[0-4])$/.test(id);
 // What the player card can show of a character: a badge with its MMR, or the count of placement sets while it places.
@@ -95,9 +112,9 @@ export const isPlacing = (row) =>
   int(row?.placementTotal) > 0 &&
   row.placementSets < row.placementTotal;
 export function plate(rankId, { label = '', className = '' } = {}) {
-  if (!isRankId(rankId)) return null;
+  if (!isRankId(rankId) || !pictures.plate) return null;
   const image = el('img', className);
-  image.src = `/assets/rank-plates/${rankId}.png`;
+  image.src = pictures.plate(rankId);
   image.alt = label;
   image.width = 192;
   image.height = 96;
@@ -105,6 +122,12 @@ export function plate(rankId, { label = '', className = '' } = {}) {
   image.loading = 'lazy';
   image.addEventListener('error', () => image.remove());
   return image;
+}
+// A rank's name marked with its tier, which colours it where the art is off.
+export function tiered(node, rankId) {
+  const tier = tierOf(rankId);
+  if (tier) node.dataset.tier = tier.id;
+  return node;
 }
 
 // The rank table in force (badge lines, the "?" line, when the season began). An older stats service has none,

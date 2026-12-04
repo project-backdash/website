@@ -5,9 +5,9 @@
 // reads "–", never 0. A part whose answer does not come keeps its place, says so and tries again. The bar's DOWNLOAD
 // stays a quiet arrow while the big one is on screen, so a screen never shows two DOWNLOADs.
 import { characterName, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { el, fmt, signed, ago, face, keys, regionCode, seasonLabel } from '/assets/js/ranked-kit.mjs?v=f30d870cde';
+import { el, fmt, signed, ago, face, keys, regionCode, seasonLabel } from '/assets/js/ranked-kit.mjs?v=248fe6764e';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=3bdf392edc';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=2187ad9d55';
 
 const root = document.querySelector('[data-hub]');
 const base = root.dataset.rankedApi;

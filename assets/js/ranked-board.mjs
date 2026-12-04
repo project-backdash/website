@@ -29,7 +29,9 @@ import {
   playerSearch,
   isRankId,
   bar,
-} from '/assets/js/ranked-kit.mjs?v=f30d870cde';
+  tiered,
+} from '/assets/js/ranked-kit.mjs?v=248fe6764e';
+import { artOn } from '/assets/js/ranked-art.mjs?v=29325dc678';
 
 const root = document.querySelector('[data-board]');
 const base = root.dataset.rankedApi;
@@ -149,7 +151,7 @@ function landing() {
     ['#', 'rk-r'],
     ['Player', ''],
     ['Region', 'rk-reg'],
-    ['Badge', 'rk-badge'],
+    [artOn() ? 'Badge' : 'Rank', 'rk-badge'],
     ['MMR', 'rk-r rk-mmrc'],
     ['W–L', 'rk-r rk-wlc'],
     ['Win', 'rk-r'],
@@ -242,7 +244,14 @@ function landing() {
     const names = el('span', 'rk-n');
     names.append(el('b', '', row.player.name));
     if (row.player.tag) names.append(el('span', 'rk-tag', `#${row.player.tag}`));
-    names.append(el('span', 'rk-sub', [row.rank, regionCode(row.region)].filter(Boolean).join(' · ')));
+    if (artOn()) names.append(el('span', 'rk-sub', [row.rank, regionCode(row.region)].filter(Boolean).join(' · ')));
+    else {
+      // With the art off only the chip shows the character, so the line under the name says it; on a phone the rank's
+      // column closes and its name moves onto this line.
+      const sub = el('span', 'rk-sub', characterName(row.character));
+      if (row.rank) sub.append(tiered(el('span', 'rk-sub-rank', row.rank), row.rankId));
+      names.append(sub);
+    }
     who.append(face(row.character, 40, { label: characterName(row.character) }), names);
     if (mine) who.append(you());
     const badge = el('span', 'rk-badge');
@@ -251,7 +260,7 @@ function landing() {
       image.title = row.rank ?? '';
       badge.append(image);
     }
-    badge.append(el('span', 'rk-bn', row.rank ?? ''));
+    badge.append(tiered(el('span', 'rk-bn', row.rank ?? ''), row.rankId));
     const mmr = el('span', 'rk-mmr rk-mmrc rk-r', fmt(row.mmr));
     const sets = row.wins + row.losses;
     line.append(
@@ -408,10 +417,10 @@ function landing() {
       list.style.gridTemplateRows = `repeat(${Math.ceil(present.length / 2)}, auto)`;
       for (const row of present) {
         const index = Number(row.rankId.slice(5));
-        const line = el('div', 'rk-dr' + (row.rankId === myBadge ? ' is-you' : ''));
+        const line = tiered(el('div', 'rk-dr' + (row.rankId === myBadge ? ' is-you' : '')), row.rankId);
         const title = el('span', '', row.rank ?? '');
         if (row.rankId === myBadge) title.append(' ', you());
-        line.append(plate(row.rankId) ?? el('span'), title);
+        line.append(...(artOn() ? [plate(row.rankId) ?? el('span')] : []), title);
         if (lines)
           line.append(
             el(
@@ -445,8 +454,8 @@ function landing() {
         return box;
       };
       readout.replaceChildren(
-        plate(`rank_${String(index).padStart(2, '0')}`) ?? el('span'),
-        cell('Badge', name(index)),
+        ...(artOn() ? [plate(`rank_${String(index).padStart(2, '0')}`) ?? el('span')] : []),
+        tiered(cell(artOn() ? 'Badge' : 'Rank', name(index)), `rank_${String(index).padStart(2, '0')}`),
         ...(lines ? [cell('From', index === 1 ? 'the start' : `${fmt(lines[index].from)} MMR`)] : []),
         cell('Players', fmt(n)),
         cell('Top', n ? `${Math.round((100 * above) / placed)}%` : '–'),
@@ -457,7 +466,7 @@ function landing() {
     };
     for (let index = 1; index <= 32; index++) {
       if (index === 10 || index === 17) bars.append(el('span'));
-      const item = el('i', index === home ? 'is-you' : '');
+      const item = tiered(el('i', index === home ? 'is-you' : ''), `rank_${String(index).padStart(2, '0')}`);
       item.dataset.i = index;
       item.style.height = `${Math.max(1.2, (players(index) / most) * 100)}%`;
       item.title = `${name(index)}: ${fmt(players(index))}`;

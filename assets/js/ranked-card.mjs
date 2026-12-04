@@ -5,8 +5,10 @@
 // a 16:9 wide picture). cardModel() reads the stats into what the card says and cardLayout() places its parts; both
 // are plain functions. drawCard() paints them with the Canvas 2D API. Every picture it draws is served by
 // backdash.gg itself, so the canvas can always be saved as a PNG, and a picture that did not load is left out: a
-// render leaves the portrait in its place, a portrait its empty frame, a plate nothing.
+// render leaves the portrait in its place, a portrait its empty frame, a plate nothing. A build without the game's art
+// draws the card as type instead (see plainCard()).
 import { CHARACTERS, characterName } from '/assets/js/ranked-data.mjs?v=dde3981e98';
+import { pictures, chipOf, tierOf, CHIP_INK } from '/assets/js/ranked-art.mjs?v=29325dc678';
 import {
   fmt,
   signed,
@@ -21,7 +23,7 @@ import {
   shortDate,
   seasonLabel,
   setScore,
-} from '/assets/js/ranked-kit.mjs?v=f30d870cde';
+} from '/assets/js/ranked-kit.mjs?v=248fe6764e';
 
 export const FORMATS = [
   { id: 'post', name: 'Post', ratio: '4:5', width: 1080, height: 1350 },
@@ -102,12 +104,12 @@ const FEW_GAMES = 10;
 const STORE_KEY = 'pbd-share-card';
 
 const ids = (list) => list.map((item) => item.id);
-const faceUrl = (id) => (CHARACTERS.includes(id) ? `/assets/portraits/${id}.png` : null);
+const faceUrl = (id) => (CHARACTERS.includes(id) && pictures.portrait ? pictures.portrait(id) : null);
 // A render stands at the right of the card facing left, into it, or flipped at the left facing right. Each side has
 // the picture the select screen draws there, so writing on clothes reads either way.
 const renderUrl = (id, side) =>
-  CHARACTERS.includes(id) ? `/assets/renders/${id}${side === 'left' ? '' : '-left'}.webp` : null;
-const plateUrl = (id) => (isRankId(id) ? `/assets/rank-plates/${id}.png` : null);
+  CHARACTERS.includes(id) && pictures.render ? pictures.render(`${id}${side === 'left' ? '' : '-left'}`) : null;
+const plateUrl = (id) => (isRankId(id) && pictures.plate ? pictures.plate(id) : null);
 
 // ---- Choices ---------------------------------------------------------------------------------------------------
 
@@ -400,7 +402,7 @@ function optionsOf(r) {
   return {
     characters: r.rows.map((row) => row.character),
     character: r.row.character,
-    arts: renderUrl(r.row.character) ? ['render', 'portrait'] : ['portrait'],
+    arts: renderUrl(r.row.character) ? ['render', 'portrait'] : pictures.portrait ? ['portrait'] : [],
     ranks: r.peak ? ['current', 'peak'] : ['current'],
     scopes: ['all', 'region'].filter((id) => r.places[id]),
     scopeNames: { all: 'All regions', region: r.region },
@@ -416,7 +418,7 @@ export function settle(wish, options) {
   return {
     ...clean,
     character: options.character,
-    art: options.arts.includes(clean.art) ? clean.art : 'portrait',
+    art: options.arts.includes(clean.art) ? clean.art : options.arts.includes('portrait') ? 'portrait' : null,
     rank: options.ranks.includes(clean.rank) ? clean.rank : 'current',
     scope: options.scopes.includes(clean.scope) ? clean.scope : (options.scopes[0] ?? 'all'),
     widgets: clean.widgets.filter((id) => options.widgets.includes(id)).slice(-MAX_WIDGETS),
@@ -479,6 +481,8 @@ export function cardModel(source, wish) {
     character: r.row.character,
     characterName: characterName(r.row.character),
     art: null,
+    // Without a picture of the character the card is drawn as type.
+    plain: !options.arts.length,
     rank,
     facts,
     widgets: choices.widgets.map((id) => r.widgets[id]),
@@ -934,8 +938,9 @@ function rounded(g, x, y, w, h, r) {
 const picture = (assets, url) => (url ? (assets.images?.get(url) ?? null) : null);
 const toneOf = (value) => (value > 0 ? INK.good : value < 0 ? INK.bad : INK.text1);
 
-// A portrait in its own frame; one that did not load leaves the empty frame.
+// A portrait in its own frame; one that did not load leaves the empty frame. A build without the art draws the chip.
 function face(g, assets, id, x, y, size) {
+  if (!pictures.portrait) return chip(g, id, x, y, size);
   const image = picture(assets, faceUrl(id));
   if (image) return g.drawImage(image, x, y, size, size);
   g.fillStyle = INK.blank;
@@ -943,6 +948,18 @@ function face(g, assets, id, x, y, size) {
   g.strokeStyle = 'rgba(233, 238, 237, 0.18)';
   g.lineWidth = 2;
   g.strokeRect(x + 1, y + 1, size - 2, size - 2);
+}
+// A character's chip: its colour, and its code where the chip is big enough to set it in the card's smallest type.
+function chip(g, id, x, y, size) {
+  const known = chipOf(id);
+  rounded(g, x, y, size, size, Math.max(4, size * 0.06));
+  g.fillStyle = known?.colour ?? INK.blank;
+  g.fill();
+  if (!known) return;
+  const px = Math.max(SMALL, Math.round(size * 0.3));
+  type(g, 600, px);
+  if (width(g, known.code) > size - 12) return;
+  write(g, known.code, x + size / 2, y + size / 2 + px * 0.36, CHIP_INK, 'center');
 }
 // A badge plate, 192 x 96 at its own size.
 function plate(g, assets, id, x, y, w = 192) {
@@ -1329,7 +1346,9 @@ function setsWidget(g, widget, r, card, assets) {
   const count = Math.max(1, Math.min(wanted, Math.floor(b.h / (full ? SET_ROW : 60))));
   const rowH = Math.min(full ? 104 : 80, b.h / count);
   const rows = widget.rows.slice(0, count);
-  const faceSize = full ? Math.min(60, rowH - 24) : roomy ? Math.min(46, rowH - 18) : 0;
+  let faceSize = full ? Math.min(60, rowH - 24) : roomy ? Math.min(46, rowH - 18) : 0;
+  // A chip too small for its code says nothing the character's name does not.
+  if (card.plain && faceSize < 56) faceSize = 0;
   const scoreSize = full ? 36 : 34;
   type(g, 400, scoreSize, 'display', 0.02);
   const scoreW = Math.max(...rows.map((row) => width(g, row.score))) + 22;
@@ -1488,7 +1507,7 @@ function charactersWidget(g, widget, r, card, assets) {
       type(g, 600, 30);
       write(g, clip(g, row.name, end - x), x, mid - 4, mine ? INK.text1 : INK.text2);
       type(g, 500, SMALL);
-      write(g, clip(g, row.rank ?? '', end - x), x, mid + 30, INK.text3);
+      write(g, clip(g, row.rank ?? '', end - x), x, mid + 30, card.plain ? tierInk(row.rankId) : INK.text3);
       return;
     }
     type(g, 600, 30);
@@ -1497,7 +1516,8 @@ function charactersWidget(g, widget, r, card, assets) {
     const mmrW = width(g, mmr);
     write(g, mmr, b.x + b.w, mid + 32, INK.text1, 'right');
     type(g, 500, SMALL);
-    write(g, clip(g, row.rank ?? '', b.x + b.w - mmrW - 16 - x), x, mid + 32, INK.text3);
+    const rankInk = card.plain ? tierInk(row.rankId) : INK.text3;
+    write(g, clip(g, row.rank ?? '', b.x + b.w - mmrW - 16 - x), x, mid + 32, rankInk);
   });
 }
 
@@ -1509,16 +1529,188 @@ const DRAW_WIDGET = {
   characters: charactersWidget,
 };
 
+// ---- The card without the game's art ----
+
+// The rank's tier colour, as the pages show it.
+const tierInk = (id) => tierOf(id)?.ink ?? INK.text1;
+// The character's name in display type: on one line at the largest size that fits, or on two when that lets it stand
+// much larger.
+const HERO_SIZES = [164, 152, 144, 132, 120, 108, 96, 88];
+function heroLines(g, text, room) {
+  const set = (size) => type(g, 400, size, 'display', 0.03);
+  const upper = text.toUpperCase();
+  let one = null;
+  for (const size of HERO_SIZES) {
+    set(size);
+    if (width(g, upper) <= room) {
+      one = { size, lines: [upper] };
+      break;
+    }
+  }
+  const words = upper.split(' ');
+  let two = null;
+  for (const size of words.length > 1 ? HERO_SIZES : []) {
+    set(size);
+    for (let i = 1; i < words.length; i++) {
+      const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      const most = Math.max(...lines.map((line) => width(g, line)));
+      if (most <= room && (!two || most < two.most)) two = { size, lines, most };
+    }
+    if (two) break;
+  }
+  if (one && (!two || two.size < one.size * 1.3)) return one;
+  if (two) return { size: two.size, lines: two.lines };
+  const size = HERO_SIZES.at(-1);
+  set(size);
+  return { size, lines: [clip(g, upper, room)] };
+}
+// The rank line: the rank in its tier's colour beside the MMR and its ±, at the largest size where they fit; while the
+// character places, its lamps and the sets to go. Returns the size used.
+const RANK_LINE = 74;
+function rankLine(g, card, x, y, room) {
+  const { rank } = card;
+  g.fillStyle = card.accent.line;
+  g.fillRect(x, y, 6, RANK_LINE);
+  let at = x + 30;
+  const base = y + 62;
+  room -= 30;
+  if (rank.placing) {
+    caption(g, 'Placing', at, y + 26);
+    at += lamps(g, rank.placing, at, y + 52) + 28;
+    type(g, 400, 64, 'display', 0.04);
+    write(g, clip(g, `${fmt(rank.placing.total - rank.placing.done)} TO GO`, x + 30 + room - at), at, base, INK.text1);
+    return;
+  }
+  const name = (rank.name ?? '').toUpperCase();
+  const mmr = rank.mmr != null ? fmt(rank.mmr) : '';
+  const rd = rank.rd != null ? `± ${fmt(rank.rd)}` : '';
+  const need = (size) => {
+    type(g, 400, size, 'display', 0.05);
+    let w = width(g, name);
+    if (!mmr) return w;
+    type(g, 400, size, 'display', 0.02);
+    w += 40 + width(g, mmr) + 18;
+    type(g, 700, SMALL, 'ui', 0.14);
+    w += width(g, 'MMR') + 16;
+    type(g, 600, 30);
+    return w + (rd ? width(g, rd) : 0);
+  };
+  const size = [72, 64, 56, 48, 44].find((s) => need(s) <= room) ?? 44;
+  type(g, 400, size, 'display', 0.05);
+  const shown = clip(g, name, room);
+  write(g, shown, at, base, tierInk(rank.id));
+  if (!mmr) return;
+  at += width(g, shown) + 40;
+  g.fillStyle = INK.edge;
+  g.fillRect(at - 20, y + 6, 1.5, 62);
+  type(g, 400, size, 'display', 0.02);
+  write(g, mmr, at, base, INK.text1);
+  at += width(g, mmr) + 18;
+  caption(g, 'MMR', at, base);
+  at += width(g, 'MMR') + 16;
+  if (rd) {
+    type(g, 600, 30);
+    write(g, clip(g, rd, x + 30 + room - at), at, base, INK.text3);
+  }
+}
+// The facts side by side on one slim panel.
+const FACTS_H = 128;
+function factRow(g, list, r, accent) {
+  panel(g, r, accent);
+  const each = (r.w - 64) / list.length;
+  list.forEach((fact, i) => {
+    let x = r.x + 32 + i * each;
+    if (i) {
+      g.fillStyle = INK.hair;
+      g.fillRect(x - 20, r.y + 22, 1.5, r.h - 44);
+      x += 12;
+    }
+    const end = r.x + 32 + (i + 1) * each - 24;
+    caption(g, fact.label, x, r.y + 48, INK.text3, 'left', end - x);
+    const mid = r.y + 100;
+    type(g, 400, 44, 'display', 0.02);
+    const value = clip(g, fact.value, end - x);
+    write(g, value, x, mid + 2, fact.tone ? INK[fact.tone === 'win' ? 'good' : 'bad'] : INK.text1);
+    x += width(g, value) + 16;
+    type(g, 500, SMALL);
+    if (end - x > 40) write(g, clip(g, fact.note ?? '', end - x), x, mid, INK.text3);
+  });
+}
+// The wide card keeps the player in a column at the left and the widgets in one at the right.
+const PLAIN_COLUMN = 820;
+// The player and their name's line, the character as large as its name allows, the rank in its tier's colour beside
+// its MMR, the facts on one slim panel and the widgets: under them on a post (side by side) or a story (stacked), in
+// their own column on the wide card. Everything is centred in the room between the top bar and the footer.
+function plainCard(g, card, layout, assets) {
+  const { W, top, footer: foot } = layout;
+  const wide = card.format.id === 'wide';
+  const n = card.widgets.length;
+  const bodyTop = top.y + top.h + 40,
+    bottom = foot.y - 36;
+  const x = PAD,
+    room = wide && n ? PLAIN_COLUMN : W - 2 * PAD;
+  topBar(g, card, top, assets);
+  // How tall the player's block is: the name's line (its capitals 40 px), the character, the rank and the facts.
+  const hero = heroLines(g, card.characterName, room);
+  const heroH = 52 + hero.size * 0.72 + (hero.lines.length - 1) * hero.size * 0.92;
+  const blockH = 40 + heroH + 30 + RANK_LINE + (card.facts.length ? 36 + FACTS_H : 0);
+  // The widgets' height under the block on a post or a story.
+  const gaps = WIDGET_GAP * Math.max(0, n - 1);
+  const free = bottom - bodyTop - blockH - 36;
+  const area =
+    wide || !n
+      ? 0
+      : card.format.id === 'post'
+        ? Math.min(free, Math.max(...card.widgets.map(tallest)))
+        : shares(card.widgets, free - gaps).reduce((sum, size) => sum + size, gaps);
+  const content = blockH + (area ? 36 + area : 0);
+  let y = bodyTop + Math.max(0, (bottom - bodyTop - content) / 2) + 40;
+  // The player: name and where, one line.
+  type(g, 400, 56, 'display', 0.04);
+  const name = clip(g, card.name.toUpperCase(), room * 0.7);
+  write(g, name, x, y, INK.text1);
+  const after = x + width(g, name) + 26;
+  type(g, 600, 30);
+  if (card.meta) write(g, clip(g, card.meta, x + room - after), after, y, INK.text2);
+  // The character.
+  y += 52 + hero.size * 0.72;
+  type(g, 400, hero.size, 'display', 0.03);
+  hero.lines.forEach((line, i) => write(g, line, x, y + i * hero.size * 0.92, INK.text1));
+  y += (hero.lines.length - 1) * hero.size * 0.92 + 30;
+  rankLine(g, card, x, y, room);
+  y += RANK_LINE;
+  if (card.facts.length) {
+    factRow(g, card.facts, { x, y: y + 36, w: room, h: FACTS_H }, card.accent);
+    y += 36 + FACTS_H;
+  }
+  const listW = W - 2 * PAD - PLAIN_COLUMN - 56;
+  const rects = wide
+    ? stack(W - PAD - listW, bodyTop, listW, bottom - bodyTop, card.widgets)
+    : card.format.id === 'post'
+      ? card.widgets.map((_, i) => {
+          const each = (room - gaps) / n;
+          return { x: x + i * (each + WIDGET_GAP), y: y + 36, w: each, h: area };
+        })
+      : stack(x, y + 36, room, area, card.widgets);
+  card.widgets.forEach((widget, i) => DRAW_WIDGET[widget.kind](g, widget, rects[i], card, assets));
+  footer(g, card, foot, assets);
+}
+
 // Paints `card` (cardModel's) at `layout` (cardLayout's) on a 2D context of the layout's size. `assets.images`
 // maps each of card.images to a loaded picture or null; `assets.mark` and `assets.wordmark` are the brand
 // drawings as { box: [width, height], paths: [{ path: Path2D, fill }] }, or null to leave them out. A render is
-// drawn when the layout has its place and its picture loaded; otherwise the portrait sits beside the name.
+// drawn when the layout has its place and its picture loaded; otherwise the portrait sits beside the name. A card
+// without the game's art (card.plain) uses only the layout's size, top bar and footer.
 export function drawCard(g, card, layout, assets = {}) {
   g.save();
   g.textBaseline = 'alphabetic';
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   field(g, layout, card.accent);
+  if (card.plain) {
+    plainCard(g, card, layout, assets);
+    return g.restore();
+  }
   // The render goes first, so everything else sits over it, and the accent rule is drawn again on top.
   const art = layout.art && card.art ? picture(assets, card.art.url) : null;
   if (art) {

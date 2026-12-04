@@ -2,9 +2,9 @@
 // <!-- check-allow: ranked -->
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
 import { fetchRanked } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { face } from '/assets/js/ranked-kit.mjs?v=f30d870cde';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=3bdf392edc';
-import { dailySeries } from '/assets/js/stats-days.mjs?v=48384e5925';
+import { face } from '/assets/js/ranked-kit.mjs?v=248fe6764e';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=2187ad9d55';
+import { dailySeries } from '/assets/js/stats-days.mjs?v=194b68cf83';
 
 const TOTALS = [
   'accounts',

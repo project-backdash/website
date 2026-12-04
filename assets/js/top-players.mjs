@@ -1,11 +1,12 @@
 // <!-- check-allow: ranked -->
 // Top players as Home draws them, on Home, the Stats overview and a character's page: the place (#1's in gold), the
-// portrait of the character the row is for, the name with its tag and region, the badge's plate and name, the MMR,
-// the record in sets and the win rate. Each row opens the player's page. A long name wraps at its natural breaks
-// and steps down a size when a part is too wide for its column (player-name.mjs); the list fits its names again
-// whenever it changes width.
+// portrait of the character the row is for (with the art off, its chip, and the character's name under the player's),
+// the name with its tag and region, the badge's plate and name, the MMR, the record in sets and the win rate. Each
+// row opens the player's page. A long name wraps at its natural breaks and steps down a size when a part is too wide
+// for its column (player-name.mjs); the list fits its names again whenever it changes width.
 import { characterName, playerPath } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { el, fmt, pct, record, face, plate, regionCode } from '/assets/js/ranked-kit.mjs?v=f30d870cde';
+import { el, fmt, pct, record, face, plate, tiered, regionCode } from '/assets/js/ranked-kit.mjs?v=248fe6764e';
+import { artOn } from '/assets/js/ranked-art.mjs?v=29325dc678';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 
 const refit = new ResizeObserver((entries) => {
@@ -22,7 +23,7 @@ export function drawTopPlayers(list, rows, empty = 'Nobody has placed yet.') {
     ['#', 'top-r'],
     ['', ''],
     ['Player', ''],
-    ['Badge', 'top-c-badge'],
+    [artOn() ? 'Badge' : 'Rank', 'top-c-badge'],
     ['MMR', 'top-r'],
     ['Sets', 'top-r top-c-rec'],
     ['Won', 'top-r top-c-rate'],
@@ -36,12 +37,18 @@ export function drawTopPlayers(list, rows, empty = 'Nobody has placed yet.') {
     const region = regionCode(row.region ?? row.player.region);
     who.append(
       nameInto(el('b'), row.player.name),
-      el('span', '', [row.player.tag && `#${row.player.tag}`, region].filter(Boolean).join(' · ')),
+      el(
+        'span',
+        '',
+        [!artOn() && characterName(row.character), row.player.tag && `#${row.player.tag}`, region]
+          .filter(Boolean)
+          .join(' · '),
+      ),
     );
     const badge = el('span', 'top-badge top-c-badge');
     const image = plate(row.rankId);
     if (image) badge.append(image);
-    badge.append(el('span', '', row.rank ?? ''));
+    badge.append(tiered(el('span', '', row.rank ?? ''), row.rankId));
     line.append(
       el('span', 'top-place', fmt(row.position)),
       face(row.character, 40, { label: characterName(row.character) }),

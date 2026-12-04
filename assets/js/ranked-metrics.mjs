@@ -1,5 +1,6 @@
 // <!-- check-allow: ranked -->
-import { el } from '/assets/js/ranked-ui.mjs?v=8b024de9ed';
+import { el } from '/assets/js/ranked-ui.mjs?v=9fe45fa252';
+import { tierOf } from '/assets/js/ranked-art.mjs?v=29325dc678';
 
 export function summaryFacts(entries) {
   const grid = el('dl', 'ranked-metrics panel tiles');
@@ -22,6 +23,9 @@ export function metricBars(title, rows) {
   for (const row of rows) {
     const item = el('li'),
       label = el(row.url ? 'a' : 'span', 'ranked-bar-label', row.name);
+    // A rank's bar carries its tier, which colours its name and bar where the art is off.
+    const tier = tierOf(row.rankId);
+    if (tier) item.dataset.tier = tier.id;
     if (row.url) label.href = row.url;
     if (row.detail) label.append(el('small', 'ranked-sub', row.detail));
     if (row.image) {

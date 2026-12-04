@@ -1,10 +1,11 @@
 // <!-- check-allow: ranked -->
 import { characterName, RANK_BANDS, CHARACTERS, fetchRanked } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { el, table, number, count, percent, note, select, characterOptions, section, utcDay } from '/assets/js/ranked-ui.mjs?v=8b024de9ed';
-import { plate } from '/assets/js/ranked-kit.mjs?v=f30d870cde';
-import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=1c45537d0e';
-import { summaryFacts, metricBars, metricColumns, viewChoices } from '/assets/js/ranked-metrics.mjs?v=1a1faaeb43';
-import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=caf961da6f';
+import { el, table, number, count, percent, note, select, characterOptions, section, utcDay } from '/assets/js/ranked-ui.mjs?v=9fe45fa252';
+import { plate, face } from '/assets/js/ranked-kit.mjs?v=248fe6764e';
+import { artOn } from '/assets/js/ranked-art.mjs?v=29325dc678';
+import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=7142526d5c';
+import { summaryFacts, metricBars, metricColumns, viewChoices } from '/assets/js/ranked-metrics.mjs?v=d35bdb901b';
+import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=6043520c02';
 
 export function charactersView(app) {
   let band = app.band(),
@@ -121,7 +122,7 @@ export function charactersView(app) {
           if (!distribution.isConnected) return;
           output.replaceChildren();
           if (!rankData.total) return output.append(note('No rank data for this region yet.'));
-          output.append(note(`${count(rankData.total, 'player')} · highest rating per player · bars scaled to the largest rank`), metricBars('Rank distribution', rankData.rows.filter((row) => row.players > 0).map((row) => ({ name: row.rank ?? 'Unranked', image: plate(row.rankId), value: row.players, label: percent(row.share), detail: count(row.players, 'player') }))));
+          output.append(note(`${count(rankData.total, 'player')} · highest rating per player · bars scaled to the largest rank`), metricBars('Rank distribution', rankData.rows.filter((row) => row.players > 0).map((row) => ({ name: row.rank ?? 'Unranked', rankId: row.rankId, image: plate(row.rankId), value: row.players, label: percent(row.share), detail: count(row.players, 'player') }))));
           const link = el('a', '', 'Explore all ranks');
           link.href = '/stats/ranks/' + (query.region ? '?' + new URLSearchParams({ region: query.region }) : '');
           output.append(link);
@@ -131,6 +132,14 @@ export function charactersView(app) {
     app.content.append(note('Each side counts as one pick. Win rates exclude draws.'));
     if (character) {
       app.title.textContent = characterName(character);
+      // With the art off the page carries the character's chip beside its name, and the matchups each opponent's.
+      if (!artOn()) app.title.prepend(face(character, 56, { className: 'char-chip' }));
+      const opponent = (id) => {
+        if (artOn()) return characterName(id);
+        const who = el('span', 'cm-who');
+        who.append(face(id, 24), characterName(id));
+        return who;
+      };
       const back = el('a', '', 'All characters');
       back.href = '/stats/characters/';
       app.content.prepend(back);
@@ -168,7 +177,7 @@ export function charactersView(app) {
           table(
             'Character matchups',
             ['Opponent', 'Games', 'Win rate'],
-            data.matchups.map((row) => [characterName(row.opponentCharacter), number(row.games), percent(row.winRate)]),
+            data.matchups.map((row) => [opponent(row.opponentCharacter), number(row.games), percent(row.winRate)]),
             { numeric: [1, 2] },
           ),
         );

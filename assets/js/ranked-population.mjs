@@ -1,9 +1,9 @@
 // <!-- check-allow: ranked -->
 import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { REGIONS } from '/assets/js/ranked-filters.mjs?v=1c45537d0e';
-import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=8b024de9ed';
-import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=1a1faaeb43';
-import { plate } from '/assets/js/ranked-kit.mjs?v=f30d870cde';
+import { REGIONS } from '/assets/js/ranked-filters.mjs?v=7142526d5c';
+import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=9fe45fa252';
+import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=d35bdb901b';
+import { plate, tiered } from '/assets/js/ranked-kit.mjs?v=248fe6764e';
 
 export function populationView(app) {
   let character = app.params.get('character') || '',
@@ -21,7 +21,11 @@ export function populationView(app) {
       app.content.append(
         summaryFacts([
           ['Population', number(data.total)],
-          ['Most common rank', largest.rank ?? 'Unranked', percent(largest.share)],
+          [
+            'Most common rank',
+            tiered(el('span', '', largest.rank ?? 'Unranked'), largest.rankId),
+            percent(largest.share),
+          ],
         ]),
       );
       app.content.append(
@@ -31,6 +35,7 @@ export function populationView(app) {
             .filter((row) => row.players > 0)
             .map((row) => ({
               name: row.rank ?? 'Unranked',
+              rankId: row.rankId,
               image: plate(row.rankId),
               value: row.players,
               label: percent(row.share),

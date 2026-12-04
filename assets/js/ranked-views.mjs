@@ -1,8 +1,8 @@
 // <!-- check-allow: ranked -->
 import { characterName, RANK_BANDS, CHARACTERS } from '/assets/js/ranked-data.mjs?v=dde3981e98';
-import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=1c45537d0e';
+import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=7142526d5c';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
-import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=1a1faaeb43';
+import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=d35bdb901b';
 import {
   el,
   table,
@@ -13,7 +13,7 @@ import {
   playerLink,
   select,
   characterOptions,
-} from '/assets/js/ranked-ui.mjs?v=8b024de9ed';
+} from '/assets/js/ranked-ui.mjs?v=9fe45fa252';
 
 export function playersView(app) {
   // The Ranked board's big search box; Enter searches (a form with one field submits on Enter).

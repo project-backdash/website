@@ -149,15 +149,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
-/* A value may be a name ("Anna Williams", "All characters"): it wraps, rather than run into the next tile. */
+/* A value may be a name ("Anna Williams", "All characters"): it wraps between its words, rather than run into the
+   next tile. Its type follows the tile's width, so on a phone a long word ("Unranked", "Destroyer") stays whole. */
 .ranked-metrics dd {
-  font-size: 1.5rem;
+  font-size: min(1.5rem, 12cqi);
   line-height: 1.1;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .ranked-metrics > div {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
@@ -466,7 +468,7 @@
   }
 
   .ranked-metrics dd {
-    font-size: 1.25rem;
+    font-size: min(1.25rem, 12cqi);
   }
 
   .stats-panel {

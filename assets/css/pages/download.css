@@ -6,6 +6,22 @@
   min-width: min(100%, 320px);
 }
 
+.dl-packages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+.dl-package { min-width: 0; padding: 24px; }
+.dl-package h2 { margin-top: 0; }
+.dl-package .btn-lg { font-size: 1.125rem; }
+.dl-package .btn-primary { min-width: 0; max-width: 100%; }
+.dl-package .hash { overflow-wrap: anywhere; }
+.prose code { overflow-wrap: anywhere; }
+@media (max-width: 719.98px) {
+  .dl-packages { grid-template-columns: 1fr; }
+}
+
 .page-hero .download-note {
   margin: 14px 0 0;
   color: var(--text-2);

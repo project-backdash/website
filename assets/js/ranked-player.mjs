@@ -49,7 +49,9 @@ import {
   playerSearch,
   searchForm,
   boardRow,
-} from '/assets/js/ranked-kit.mjs?v=f30d870cde';
+  tiered,
+} from '/assets/js/ranked-kit.mjs?v=248fe6764e';
+import { pictures } from '/assets/js/ranked-art.mjs?v=29325dc678';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 
 const CHEVRON =
@@ -103,7 +105,7 @@ export function playerPage(main, route, base) {
   const root = frame(main);
   const ctx = { base, route, root, profile: null, table: null, setsByDate: new Map(), cache: new Map() };
   const name = `${route.player.name}#${route.player.tag}`;
-  document.title = `${name} | Project Backdash`;
+  document.title = route.view === 'set' ? 'Ranked set | Project Backdash' : 'Ranked player | Project Backdash';
   if (route.view === 'set') return setPage(ctx);
 
   async function start() {
@@ -121,7 +123,6 @@ export function playerPage(main, route, base) {
       ctx.path = playerPath(profile.player);
       ctx.hasSets = Array.isArray(profile.recentSets);
       for (const set of profile.recentSets ?? []) ctx.setsByDate.set(set.date, set);
-      document.title = `${profile.player.name}#${profile.player.tag} | Project Backdash`;
       draw();
     } catch (error) {
       const search = link('Search players', `/stats/players/?q=${encodeURIComponent(route.player.name)}`);
@@ -319,7 +320,7 @@ function hero(ctx) {
     share.append(shareText);
     share.setAttribute('aria-haspopup', 'dialog');
     share.addEventListener('click', () =>
-      import('/assets/js/ranked-share.mjs?v=eef3560f0f').then(
+      import('/assets/js/ranked-share.mjs?v=227e59b1c4').then(
         ({ openShare }) => openShare(ctx, { ratingRows, matchupRows }, share),
         () => {
           shareText.textContent = 'Share failed';
@@ -337,12 +338,15 @@ function hero(ctx) {
   if (placed(rating)) {
     const image = plate(rating.rankId, { label: rating.rank });
     if (image) side.append(image);
+    // Without its plate the rank stands over the MMR in display type, in its tier's colour.
+    else side.append(tiered(el('div', 'rk-hero-rankname', rating.rank), rating.rankId));
     const mmr = el('div', 'rk-hero-mmr', fmt(rating.mmr));
     // The ± and the still-settling mark stay together, so on a narrow phone they move under the number as one.
     const rd = int(rating.rd) != null ? el('span', 'rk-rd', `± ${fmt(rating.rd)}`) : null;
     if (rd) mmr.append(rd);
     if (settling(rating.rd, table)) (rd ?? mmr).append(unsure());
-    side.append(mmr, el('div', 'rk-hero-sub', `${rating.rank} · MMR with ${characterName(rating.character)}`));
+    const sub = `MMR with ${characterName(rating.character)}`;
+    side.append(mmr, el('div', 'rk-hero-sub', image ? `${rating.rank} · ${sub}` : sub));
     const next = nextBadge(table, rating.rankId, rating.mmr);
     if (next) {
       const prog = el('div', 'rk-hero-prog');
@@ -401,10 +405,11 @@ function hero(ctx) {
 // The select-screen render of the character the header's MMR is for (else the avatar's), facing the name from the
 // header's left edge. The stylesheet shows it from 900 px of column and under 600 px, and keeps the portrait between;
 // the picture is made only once the column is at a width that shows it, so it loads at once and a hidden one is
-// never fetched. One that fails to load leaves the portrait.
+// never fetched. One that fails to load leaves the portrait. A build without the art has no render: the header keeps
+// the chip.
 function heroArt(root, box, ...characters) {
   const character = characters.find((id) => CHARACTERS.includes(id));
-  if (!character) return;
+  if (!character || !pictures.render) return;
   const shows = () => {
     const width = root.getBoundingClientRect().width;
     return width >= 900 || width < 600;
@@ -416,7 +421,7 @@ function heroArt(root, box, ...characters) {
     image.height = 720;
     image.setAttribute('fetchpriority', 'high');
     image.addEventListener('error', () => image.remove());
-    image.src = `/assets/renders/${character}.webp`;
+    image.src = pictures.render(character);
     box.append(image);
   };
   if (shows()) return add();
@@ -1094,7 +1099,7 @@ function characterCards(ctx) {
       ? `${record(setRec.wins, setRec.losses)} sets · ${pct(setRec.wins, setRec.losses)}`
       : `${record(row.wins, row.losses)} games · ${row.winRate == null ? '–' : Math.round(row.winRate * 100) + '%'}`;
     if (placed(row)) {
-      const badge = el('div', 'rk-char-badge');
+      const badge = tiered(el('div', 'rk-char-badge'), row.rankId);
       const image = plate(row.rankId);
       if (image) badge.append(image);
       badge.append(row.rank);
@@ -1611,7 +1616,6 @@ function setPage(ctx) {
       );
       const sides = first === 1 ? [set.players[1], set.players[0]] : set.players;
       const flipped = first === 1;
-      document.title = `${sides[0].player.name} vs ${sides[1].player.name} | Project Backdash`;
       const head = el('header', 'page-hero');
       const line = el('p', 'eyebrow');
       line.append(

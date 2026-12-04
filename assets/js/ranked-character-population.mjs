@@ -3,10 +3,10 @@
 // to the character, is a click away), and where its players stand, one bar per badge.
 import { fetchRanked } from '/assets/js/ranked-data.mjs?v=dde3981e98';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
-import { metricBars } from '/assets/js/ranked-metrics.mjs?v=1a1faaeb43';
-import { plate } from '/assets/js/ranked-kit.mjs?v=f30d870cde';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=3bdf392edc';
-import { el, count, percent, note } from '/assets/js/ranked-ui.mjs?v=8b024de9ed';
+import { metricBars } from '/assets/js/ranked-metrics.mjs?v=d35bdb901b';
+import { plate } from '/assets/js/ranked-kit.mjs?v=248fe6764e';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=2187ad9d55';
+import { el, count, percent, note } from '/assets/js/ranked-ui.mjs?v=9fe45fa252';
 
 // A section's head: the tab, and a "more" link at its right.
 function head(title, more, href) {
@@ -55,6 +55,7 @@ export function characterPopulation(app, character, region) {
             .filter((row) => row.players > 0)
             .map((row) => ({
               name: row.rank ?? 'Unranked',
+              rankId: row.rankId,
               image: plate(row.rankId),
               value: row.players,
               label: percent(row.share),
