@@ -37,11 +37,11 @@
   margin: 28px 0 0;
 }
 .hub-actions .dl-arrow { width: 20px; height: 20px; flex: none; fill: currentColor; }
-/* "DOWNLOAD FOR WINDOWS" needs about 500 px. In a narrower column each button shows only its platform, and
-   "Download for" stays in its accessible name. */
+/* "DOWNLOAD FOR WINDOWS" needs about 500 px. In a narrower column the button says DOWNLOAD on one line, and
+   "for Windows" stays in its name and in the line under it. */
 .hub-pitch { container-type: inline-size; }
 @container (max-width: 559.98px) {
-  .hub-actions .dl-verb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hub-actions .dl-for { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .hub-how { min-height: 56px; padding: 0 22px; font-size: 1.0625rem; }
 .hub-facts {
