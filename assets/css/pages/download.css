@@ -60,9 +60,13 @@
     justify-content: center;
   }
 
-  /* "for Windows" does not fit a phone's button; the lines above and under it say Windows. */
   .dl-slot .dl-for {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* With the text enlarged, the label breaks rather than run off a narrow phone. */
