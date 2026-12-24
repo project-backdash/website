@@ -1,0 +1,31 @@
+/* <!-- check-allow: ranked --> */
+/* Characters: the chart of every character (popularity or win rate) as grey columns, a table, a grid of characters
+   and the rank distribution, each in a section of the site's tab and panel (ranked-stats.css). */
+.analytics-panel > .ranked-note:first-child { margin-top: 0; }
+.analytics-columns-wrap { overflow-x: auto; padding: 12px 0 4px; }
+.analytics-columns { display: grid; grid-template-columns: repeat(var(--column-count), minmax(3.5rem, 1fr)); gap: 4px; height: 18rem; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid rgba(233, 238, 237, 0.2); }
+.analytics-columns li { min-width: 0; margin: 0; }
+.analytics-column { display: grid; grid-template-rows: 1.5rem minmax(0, 1fr) 3.25rem; align-items: end; height: 100%; color: var(--text-1); text-align: center; text-decoration: none; }
+.analytics-column-value { align-self: center; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.analytics-column-area { display: flex; align-items: end; justify-content: center; height: 100%; padding: 0 2px; }
+.analytics-column-fill { display: block; width: 100%; max-width: 2.5rem; min-height: 0; border-radius: 2px 2px 0 0; background: rgba(233, 238, 237, 0.5); }
+.analytics-column:hover .analytics-column-fill, .analytics-column:focus-visible .analytics-column-fill { background: var(--text-1); }
+.analytics-column-name { align-self: center; overflow: hidden; color: var(--text-2); font-size: 11px; font-weight: 600; line-height: 1.15; overflow-wrap: normal; hyphens: none; }
+.analytics-mobile-bars { display: none; }
+.analytics-characters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.analytics-characters li { min-width: 0; margin: 0; }
+.analytics-character { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 4.25rem; padding: 10px; border: 1px solid var(--hairline); border-radius: 3px; color: var(--text-1); text-decoration: none; }
+.analytics-character:hover { background: var(--gold-wash); border-color: rgba(244, 182, 63, 0.5); }
+.analytics-character-symbol { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid rgba(233, 238, 237, 0.18); color: var(--text-1); font: 400 1.25rem/1 var(--font-display); }
+.analytics-character-info { display: grid; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.analytics-character-info strong { font-weight: 600; font-size: var(--fs-2); }
+.analytics-character-info small { margin-top: 4px; color: var(--text-3); font-size: var(--fs-1); }
+.analytics-character-rate { font: 400 var(--fs-3)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.analytics-distribution .ranked-bars { margin-bottom: 12px; }
+@media (max-width: 699.98px) {
+  .analytics-columns-wrap { display: none; }
+  .analytics-mobile-bars { display: block; }
+}
+@media (forced-colors: active) {
+  .analytics-column-fill { background: CanvasText; }
+}

@@ -1,0 +1,114 @@
+/* <!-- check-allow: ranked --> */
+/* The site with the game's art off (html[data-art="off"], build.mjs ART): no portraits, renders or rank plates.
+   Where a portrait stood, the character's chip: its code in white on the character's own colour (ranked-art.mjs), the
+   size the portrait was. A rank is its name in its tier's colour: an outlined pill in rows and cards, display type in
+   the player header. Only an art-off build loads this sheet, and every rule is scoped to it besides. */
+
+/* ---- Rank tiers: one colour per group, the same on every page and on the player card ------------------------------ */
+:root {
+  --tier-kyu: #D08A5A;
+  --tier-dan: #C9D6E3;
+  --tier-mid: #F4B63F;
+  --tier-high: #45C2B5;
+  --tier-top: #B48CF5;
+  --tier-lord: #FF5C72;
+}
+[data-tier="kyu"] { --tier: var(--tier-kyu); }
+[data-tier="dan"] { --tier: var(--tier-dan); }
+[data-tier="mid"] { --tier: var(--tier-mid); }
+[data-tier="high"] { --tier: var(--tier-high); }
+[data-tier="top"] { --tier: var(--tier-top); }
+[data-tier="lord"] { --tier: var(--tier-lord); }
+[data-art="off"] [data-tier] { color: var(--tier); }
+
+/* The rank as a pill: the season pill's shape in the tier's colour. */
+[data-art="off"] :is(.top-badge span, .rk-badge .rk-bn, .rk-char-badge, .rk-sub-rank)[data-tier] {
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  padding: 4px 8px 3px;
+  border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent);
+  border-radius: 3px;
+  font: 700 var(--fs-1)/1.1 var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+[data-art="off"] .rk-char-badge { width: fit-content; height: auto; margin: 14px 0 8px; }
+[data-art="off"] .rk-hero-rankname {
+  margin-bottom: 6px;
+  font: 400 1.75rem/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---- Character chips -------------------------------------------------------------------------------------------- */
+[data-art="off"] .rk-cc {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: var(--cc);
+  color: #F4F7F6;
+  overflow: hidden;
+}
+[data-art="off"] .rk-cc > b { font: 700 max(9px, 28cqi)/1 var(--font-ui); letter-spacing: 0.04em; }
+/* From the set page's 56 px up, the code is set in display type. */
+@container (min-width: 56px) {
+  [data-art="off"] .rk-cc > b { font: 400 30cqi/1 var(--font-display); letter-spacing: 0.04em; }
+}
+[data-art="off"] .rk-f120 { border-radius: 4px; }
+
+/* ---- Top players: the character on the line under the name ------------------------------------------------------- */
+[data-art="off"] .top-badge { gap: 0; }
+@container top-players (max-width: 567.98px) {
+  [data-art="off"] .top-row { grid-template-columns: 28px 36px minmax(0, 1fr) auto; }
+  [data-art="off"] .top-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-art="off"] .top-badge span[data-tier] { display: inline-block; padding: 3px 5px 2px; font-size: 10px; letter-spacing: 0.08em; }
+}
+
+/* ---- The board: the character under each name; on phones the rank's pill there ------------------------------------- */
+[data-art="off"] .rk-who .rk-n { flex-wrap: wrap; row-gap: 0; }
+[data-art="off"] .rk-who .rk-sub { display: block; flex-basis: 100%; color: var(--text-3); font-size: var(--fs-1); line-height: 1.3; }
+[data-art="off"] .rk-who .rk-sub-rank[data-tier] { display: none; }
+@container rk (max-width: 899.98px) {
+  [data-art="off"] .rk-badge .rk-bn { display: inline-block; }
+  [data-art="off"] .rk-cols { grid-template-columns: 40px minmax(0, 1fr) 112px 92px 64px 52px; }
+}
+@container rk (max-width: 759.98px) {
+  [data-art="off"] .rk-cols { grid-template-columns: 26px minmax(0, 1fr) auto 40px; }
+  [data-art="off"] .rk-who .rk-sub { font-size: 0; }
+  [data-art="off"] .rk-who .rk-sub-rank[data-tier] { display: inline-block; margin-top: 3px; padding: 2px 5px 1px; font-size: 10px; }
+}
+
+/* Where everyone is: no plate column; the name and its bar take the tier's colour. */
+[data-art="off"] .rk-dr { grid-template-columns: minmax(0, 1fr) 72px 96px 24px; }
+[data-art="off"] .rk-dl.no-lines .rk-dr { grid-template-columns: minmax(0, 1fr) 96px 24px; }
+[data-art="off"] .rk-dr[data-tier] { color: var(--text-1); }
+[data-art="off"] .rk-dr[data-tier] > span:first-child { color: var(--tier); font-weight: 600; }
+[data-art="off"] .rk-dr[data-tier] .rk-bar i { background: var(--tier); }
+@container rk (max-width: 599.98px) {
+  [data-art="off"] :is(.rk-dr, .rk-dl.no-lines .rk-dr) { grid-template-columns: minmax(0, 1fr) auto 24px; }
+}
+
+/* ---- The Ranks page and the rank bars on Stats: each rank and its bar in its tier's colour -------------------------- */
+[data-art="off"] .ranked-bars li[data-tier] { color: inherit; }
+[data-art="off"] .ranked-bars li[data-tier] .ranked-bar-label { color: var(--tier); }
+[data-art="off"] .ranked-bars li[data-tier] .ranked-bar-label .ranked-sub { color: var(--text-3); font-weight: 500; }
+[data-art="off"] .ranked-bars li[data-tier] .ranked-bar-fill { background: var(--tier); opacity: 0.85; }
+
+/* ---- A character's page: its chip beside its name; each opponent's in the matchups ---------------------------------- */
+[data-art="off"] .hero-title:has(> .char-chip) { display: flex; align-items: center; gap: 18px; }
+[data-art="off"] .hero-title > .char-chip { width: 56px; height: 56px; }
+[data-art="off"] .cm-who { display: inline-flex; align-items: center; gap: 10px; }
+@media (max-width: 599.98px) {
+  [data-art="off"] .hero-title:has(> .char-chip) { gap: 12px; }
+  [data-art="off"] .hero-title > .char-chip { width: 44px; height: 44px; }
+}
+
+/* With enough players the board draws one bar per rank: no plate in the readout, and each bar in its tier's colour. */
+[data-art="off"] .rk-distc .rk-readout { grid-template-columns: repeat(4, auto) 1fr; }
+[data-art="off"] .rk-bars i[data-tier] { background: color-mix(in srgb, var(--tier) 50%, transparent); }
+[data-art="off"] .rk-bars i[data-tier].on { background: var(--tier); }
+[data-art="off"] .rk-bars i.is-you { background: var(--gold); }

@@ -1,0 +1,80 @@
+/* Download: both downloads in the page's header (the bar's DOWNLOAD is a quiet arrow while they show), then the game
+   beside the PC (the table Requirements shows), and what to do if Windows warns you beside the checksums, each pair
+   side by side from 900 px (site.css). */
+
+.dl-slot .btn-primary {
+  min-width: min(100%, 320px);
+}
+
+.dl-packages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+.dl-package { min-width: 0; padding: 24px; }
+.dl-package h2 { margin-top: 0; }
+.dl-package .btn-lg { font-size: 1.125rem; }
+.dl-package .btn-primary { min-width: 0; max-width: 100%; }
+.dl-package .hash { overflow-wrap: anywhere; }
+.prose code { overflow-wrap: anywhere; }
+@media (max-width: 719.98px) {
+  .dl-packages { grid-template-columns: 1fr; }
+}
+
+.page-hero .download-note {
+  margin: 14px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.game-requirement p {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  line-height: 1.5;
+}
+
+.game-requirement strong {
+  color: var(--text-1);
+}
+
+.game-file {
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+/* A SHA-256 is one long word: small enough for one line beside another section, and free to break on a phone. */
+.dl-sums code {
+  padding: 0;
+  background: none;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+/* A value still to be filled (an offline or gated preview build only: check.mjs fails a public build that carries one). */
+[data-placeholder]:not(:focus-visible) {
+  outline: 2px dashed var(--warn);
+  outline-offset: 3px;
+}
+
+@media (max-width: 599.98px) {
+  .dl-slot .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dl-slot .dl-for {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* With the text enlarged, the label breaks rather than run off a narrow phone. */
+  .dl-slot .dl-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

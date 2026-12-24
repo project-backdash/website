@@ -1,0 +1,77 @@
+/*
+ * info.css: the help and reference pages (Requirements, Install, FAQ, Troubleshooting, the Practice and
+ * Replays guides, Source and Privacy).
+ * Builds on site.css. Every colour here is a site.css token, so both themes work
+ * and `node contrast.mjs` covers them. No new colour values.
+ *
+ * The shared pieces (.data-kv, .cell-note, .steps, .addr, the one-line note
+ * under a table, the 44 px link in a cell, sections and panels) live in
+ * site.css. What is left is used only by these pages:
+ *   tables in text   no second box inside a panel of text (Privacy)
+ *   .data-machines   the three-column test-laptop table on small phones
+ *   .contact-box     the contact line in a framed box (Source, Privacy)
+ *   .not-yet         "(not public yet)" after an address
+ */
+
+/* A table inside a panel of text (Privacy): the panel's own lines, no second box. */
+.prose .table-wrap {
+  margin: 16px 0;
+  background: transparent;
+}
+
+/* Machines table: three short columns; tighter cells on small phones. */
+@media (max-width: 479.98px) {
+  .data-machines th,
+  .data-machines td,
+  .data-machines caption {
+    padding-inline: 10px;
+  }
+}
+
+/* The shared contact partial inside a step. */
+.steps .contact {
+  color: var(--text-1);
+}
+
+/* ------------------------------------------------------------------------
+   Source and Privacy
+   ------------------------------------------------------------------------ */
+
+/* The contact line in a framed box, with a small label. */
+.contact-box {
+  margin: var(--s-5) 0 0;
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--hairline);
+  border-radius: 3px;
+}
+
+.contact-box-label {
+  margin: 0 0 2px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.contact-box .contact {
+  margin: 0;
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.not-yet {
+  color: var(--text-2);
+}
+
+/* Mark preview-only placeholders. */
+[data-placeholder]:not(:focus-visible) {
+  outline: 2px dashed var(--warn);
+  outline-offset: 3px;
+}
+
+/* Forced colours drop the surface fill, so the contact box would lose its
+   edge: draw it, as .notice does. */
+@media (forced-colors: active) {
+  .contact-box {
+    border: 1px solid CanvasText;
+  }
+}
