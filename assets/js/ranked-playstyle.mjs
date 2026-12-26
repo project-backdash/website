@@ -4,7 +4,8 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=515fd71bd8';
+import { STEPS, without } from '/assets/js/playstyle-data.mjs?v=f2c0dc0124';
+import { FEW_GAMES, FILTERS, VIEWS, many } from '/assets/js/ranked-playstyle-views.mjs?v=b2a6678b07';
 
 // "Since 16 Nov 2026", in the reader's own day; the year stays, since a count goes on past the new one.
 const since = (games) =>
@@ -46,7 +47,33 @@ function tabList(list, buttons, choose) {
   };
 }
 
+// What the page's address says to show, each part only where it is one the page has.
+function fromAddress(state, characters) {
+  const query = new URLSearchParams(location.search);
+  if (![...query.keys()].length) return;
+  const pick = (key, allowed, usual) => (allowed.includes(query.get(key)) ? query.get(key) : usual);
+  state.character = pick('character', characters.map((c) => c.character), state.character);
+  const met = characters.find((c) => c.character === state.character).opponents.map((c) => c.character);
+  state.opponent = pick('opponent', met, null);
+  state.view = pick('view', VIEWS.map(([name]) => name), VIEWS[0][0]);
+  state.filter = pick('situation', FILTERS.map(([id]) => id), START.filter);
+  const steps = STEPS.map(String);
+  state.afterBlocked = Number(pick('blocked', steps, START.afterBlocked));
+  state.afterBlocking = Number(pick('blocking', steps, START.afterBlocking));
+}
+// The address names the character and whatever is not as the page opens, so it can be shared and reloaded.
+function toAddress(state) {
+  const query = new URLSearchParams({ character: state.character });
+  if (state.opponent) query.set('opponent', state.opponent);
+  if (state.view !== VIEWS[0][0]) query.set('view', state.view);
+  if (state.filter !== START.filter) query.set('situation', state.filter);
+  if (state.afterBlocked !== START.afterBlocked) query.set('blocked', state.afterBlocked);
+  if (state.afterBlocking !== START.afterBlocking) query.set('blocking', state.afterBlocking);
+  history.replaceState(history.state, '', `${location.pathname}?${query}`);
+}
+
 // `cache` keeps what was chosen while the reader visits the page's other tabs.
+const START = { filter: 'neutral', afterBlocked: -1, afterBlocking: 1 };
 let tabCount = 0;
 export function playstyleTab(playstyle, view, cache) {
   const { characters } = playstyle;
@@ -55,10 +82,12 @@ export function playstyleTab(playstyle, view, cache) {
       character: (characters.find((c) => c.games.counted) ?? characters[0]).character,
       opponent: null,
       view: VIEWS[0][0],
-      filter: 'all',
-      everyone: false,
+      ...START,
+      // The rows that are open.
+      opened: new Set(),
     });
   const state = cache.get('playstyle');
+  fromAddress(state, characters);
   const id = `playstyle-${++tabCount}`;
   const tabs = el('div', 'style-tabs');
   tabs.setAttribute('aria-label', 'Playstyle');
@@ -76,8 +105,7 @@ export function playstyleTab(playstyle, view, cache) {
   answer.setAttribute('role', 'status');
   const filters = el('div', 'style-filters');
   const body = el('div');
-  const figures = el('div', 'style-numbers');
-  panel.append(answer, filters, figures, body);
+  panel.append(answer, filters, body);
   const foot = el('p', 'rk-foot', [
     'All characters · ' + gamesOf(playstyle.games) + ' counted', since(playstyle.games), 'Updated ' + shortDate(playstyle.updatedAt),
   ].filter(Boolean).join(' · '));
@@ -114,16 +142,11 @@ export function playstyleTab(playstyle, view, cache) {
         .map((c) => [c.character, `${characterName(c.character)} (${fmt(c.games.counted)})`]);
       filters.append(picker('Opponent', [['', 'All characters'], ...options], state.opponent ?? '', against));
     }
-    const describe = () => {
-      const vs = row === all ? '' : ' vs ' + characterName(row.character);
-      const title = el('h2', 'rk-h', characterName(all.character) + vs);
-      const sample = [gamesOf(row.games) + ' counted'];
-      if (row.games.counted) sample.push(many(row.rounds, 'round'));
-      if (row.games.counted && row.games.counted < FEW_GAMES) sample.unshift('Small sample');
-      const basis = el('p', 'style-sample', sample.join(' · '));
-      answer.replaceChildren(title, basis);
-      figures.replaceChildren(...(row.games.counted ? highlight(row, state) : []));
-    };
+    const title = characterName(all.character) + (row === all ? '' : ` vs ${characterName(row.character)}`);
+    const sample = [gamesOf(row.games) + ' counted'];
+    if (row.games.counted) sample.push(many(row.rounds, 'round'));
+    if (row.games.counted && row.games.counted < FEW_GAMES) sample.unshift('Small sample');
+    answer.replaceChildren(el('h2', 'rk-h', title), el('p', 'style-sample', sample.join(' · ')));
     if (!row.games.counted) {
       body.replaceChildren();
       const counted = characters.filter((c) => c.games.counted).sort((a, b) => b.games.counted - a.games.counted);
@@ -142,8 +165,11 @@ export function playstyleTab(playstyle, view, cache) {
         }
         body.append(list);
       } else body.append(empty('No playstyle data yet.'));
-    } else body.replaceChildren(...VIEWS[index][2](row, all, state, against, describe));
-    describe();
+    } else {
+      const shown = { all, row, others: row === all ? null : without(all, row) };
+      body.replaceChildren(...VIEWS[index][2](shown, state, { choose: against, changed: () => toAddress(state) }));
+    }
+    toAddress(state);
     if (focus) filters.querySelector(`select[aria-label="${focus}"]`)?.focus();
   }
   look(Math.max(0, VIEWS.findIndex(([name]) => name === state.view)));

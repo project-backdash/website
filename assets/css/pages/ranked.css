@@ -544,41 +544,9 @@ html:has(.rk-share[open]) { overflow: hidden; }
   .rk-share-opt:has(input:checked), .rk-share-swatch:has(input:checked) { border-color: Highlight; }
 }
 
-/* Playstyle: the characters as tabs and the opponents' characters to narrow it to (each one row to scroll on a phone),
-   what was counted, then the views. */
-.rk-ps-chars { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); overflow: hidden; }
-.rk-ps-chars button { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 14px; border: 0; background: transparent; box-shadow: -1px -1px 0 var(--hairline); color: var(--text-2); font: 600 var(--fs-2)/1.25 var(--font-ui); text-align: left; cursor: pointer; }
-.rk-ps-chars button > .rk-face { flex: none; }
-.rk-ps-chars span:last-child { min-width: 0; }
-.rk-ps-chars :is(b, small) { display: block; overflow: hidden; color: inherit; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.rk-ps-chars small { margin-top: 2px; color: var(--text-3); font-weight: 400; font-size: var(--fs-1); }
-.rk-ps-chars button:hover { color: var(--text-1); }
-.rk-ps-chars button:focus-visible { outline-offset: -2px; }
-.rk-ps-chars button[aria-selected="true"] { background: var(--gold-wash); box-shadow: inset 0 -2px 0 var(--gold); color: var(--gold); }
-.rk-ps-counted { margin-top: 16px; padding: 16px 20px; }
-.rk-ps-counted .rk-stats { padding-top: 0; border-top: 0; }
-.rk-ps-counted > .rk-ps-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; font: 600 var(--fs-3)/1.2 var(--font-ui); }
-.rk-ps-vs b { font-weight: 600; }
-.rk-ps-vs > span:not(.rk-face) { margin: 0 6px; color: var(--text-3); }
-.rk-ps-few { margin: 16px 0 0; padding: 9px 12px; background: var(--gold-wash); box-shadow: inset 2px 0 0 var(--gold); font-size: var(--fs-2); }
-.rk-ps-versus { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 10px 20px; }
-.rk-ps-foes { position: relative; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.rk-ps-foes button { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 46px; padding: 6px 5px 4px; border: 0; border-radius: 3px; background: transparent; color: var(--text-2); font: 600 var(--fs-1)/1.2 var(--font-ui); cursor: pointer; }
-.rk-ps-foes .rk-face { width: 34px; height: 34px; }
-.rk-ps-foes b { display: grid; place-items: center; height: 34px; font-size: var(--fs-2); }
-.rk-ps-foes small { font-size: var(--fs-1); }
-.rk-ps-foes .is-few { opacity: 0.5; }
-.rk-ps-foes button:hover { background: rgba(233, 238, 237, 0.08); opacity: 1; }
-.rk-ps-foes button[aria-pressed="true"] { background: var(--gold-wash); box-shadow: inset 0 -2px 0 var(--gold); color: var(--gold); opacity: 1; }
-.rk-ps-views { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; overflow: hidden; }
-.rk-ps-views button { padding: 13px 8px; border: 0; background: transparent; box-shadow: -1px 0 0 var(--hairline); color: var(--text-2); font: 700 var(--fs-2)/1.2 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
-.rk-ps-views button:hover { color: var(--text-1); }
-.rk-ps-views button:focus-visible { outline-offset: -2px; }
-.rk-ps-views button[aria-selected="true"] { background: var(--gold-wash); box-shadow: inset 0 -2px 0 var(--gold); color: var(--gold); }
-.rk-ps-views + div > section > .rk-ps-counted { margin-top: 0; }
+/* Playstyle: the tables of each view. */
 .rk-ps-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
 .rk-ps-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; font-size: var(--fs-1); }
-.rk-ps-bar .rk-seg { flex-wrap: wrap; margin-left: 0; }
 .rk-ps-more { margin-top: 14px; }
 .rk-ps-table tbody tr:last-child td { border-bottom: 0; }
 .rk-ps-table td { padding-top: 8px; padding-bottom: 8px; line-height: 1.3; }
@@ -590,91 +558,11 @@ html:has(.rk-share[open]) { overflow: hidden; }
 .rk-ps-breaks th small { font-weight: 400; letter-spacing: 0; text-transform: none; }
 .rk-ps-breaks td span { display: inline-block; min-width: 52px; }
 
-/* What came after a block: one bar per step of frame advantage. Left and right are two shades of one colour, a walk is
-   the step's outline, and the greys are for doing nothing in particular. */
-.rk-ps { --attack: #E34963; --throw: #C98500; --left: #199E70; --right: #12694B; --backdash: #3987E5; --wavedash: #D55181; --block: #667777; --duck: #9085E9; --hit: #D95926; --other: #3B4646; }
-.rk-ps-attack { --c: var(--attack); }
-.rk-ps-throw { --c: var(--throw); }
-.rk-ps-sidestepLeft { --c: var(--left); }
-.rk-ps-sidestepRight { --c: var(--right); --ink: #FFFFFF; }
-.rk-ps-sidewalkLeft { --c: #0B2E22; --ink: #FFFFFF; box-shadow: inset 0 0 0 2px var(--left); }
-.rk-ps-sidewalkRight { --c: #0B2E22; --ink: #FFFFFF; box-shadow: inset 0 0 0 2px var(--right); }
-.rk-ps-backdash { --c: var(--backdash); }
-.rk-ps-waveDash { --c: var(--wavedash); }
-.rk-ps-block { --c: var(--block); --ink: #FFFFFF; }
-.rk-ps-duck { --c: var(--duck); }
-.rk-ps-hit { --c: var(--hit); }
-.rk-ps-other { --c: var(--other); --ink: #FFFFFF; }
-.rk-ps-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; color: var(--text-2); font-size: var(--fs-1); }
-.rk-ps-key li { margin: 0; }
-:is(.rk-ps-key, .rk-ps-top) i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
-.rk-ps-key i { margin-right: 6px; }
-:is(.rk-ps-steps, .rk-ps-sides) { margin: 0; padding: 0; list-style: none; }
-:is(.rk-ps-steps, .rk-ps-sides) li { margin: 0; padding: 13px 0 12px; border-bottom: 1px solid var(--hairline); }
-.rk-ps-sides li:first-child { padding-top: 0; }
-:is(.rk-ps-steps, .rk-ps-sides) li:last-child { padding-bottom: 0; border-bottom: 0; }
-.rk-ps-step { display: flex; align-items: baseline; gap: 10px; font-size: var(--fs-2); }
-.rk-ps-step b { font-weight: 600; }
-.rk-ps-step em { color: var(--text-3); font-style: normal; font-size: var(--fs-1); }
-.rk-ps-step span { margin-left: auto; color: var(--text-3); font-size: var(--fs-1); }
-.rk-ps-step span b { color: var(--gold); }
-.rk-ps-parts { display: flex; gap: 2px; height: 26px; margin: 8px 0 7px; }
-.rk-ps-parts i { flex: 1 1 0; min-width: 2px; overflow: hidden; border-radius: 3px; background: var(--c); color: var(--ink, #140608); font: 700 13px/26px var(--font-ui); text-indent: 7px; white-space: nowrap; }
-.rk-ps-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; color: var(--text-3); font-size: var(--fs-1); }
-.rk-ps-top i { align-self: center; margin-right: -8px; }
-.rk-ps-top b { color: var(--text-1); font-weight: 600; }
-.rk-ps li.is-few :is(.rk-ps-parts, .rk-ps-top, .rk-ps-ends) { opacity: 0.45; }
-.rk-ps-ends { display: flex; justify-content: space-between; color: var(--text-2); font-size: var(--fs-1); }
-.rk-ps-usual { margin: 4px 0 0; color: var(--text-3); font-size: var(--fs-1); }
-.rk-ps-lens { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px 14px; font-size: var(--fs-2); }
-.rk-ps-lens .rk-bar { height: 10px; border-radius: 2px; overflow: hidden; }
-.rk-ps-lens span:nth-child(3n) { min-width: 104px; color: var(--text-3); text-align: right; }
-.rk-ps-lens b { margin-right: 6px; color: var(--text-1); font-weight: 600; }
-
-/* The movement against each opponent: a row picks them. */
-.rk-ps-against tr[aria-current] td { background: var(--gold-wash); }
-.rk-ps-against th { vertical-align: bottom; }
-.rk-ps-against td:first-child { padding: 0; }
-.rk-ps-who button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; background: transparent; color: var(--text-1); font: 600 var(--fs-2)/1.2 var(--font-ui); text-align: left; cursor: pointer; }
-.rk-ps-who button:hover span:last-child { color: var(--gold); }
-.rk-ps-who .rk-face { width: 28px; height: 28px; }
-.rk-ps-against .is-few :is(td, button, b) { color: var(--text-3); }
-.rk-ps-against .is-few :is(.rk-face, .rk-ps-parts) { opacity: 0.45; }
-.rk-ps-lr div:not(.rk-ps-parts) { display: grid; grid-template-columns: 34px 110px 34px; align-items: center; gap: 8px; }
-.rk-ps-lr div > b:first-child { text-align: right; }
-.rk-ps-lr small { text-align: center; white-space: nowrap; }
-.rk-ps-lr b { font-weight: 600; }
-td.rk-ps-lr { padding-left: 14px; padding-right: 14px; }
-.rk-ps-parts.is-thin { height: 10px; margin: 0; }
-.rk-ps-parts.is-thin i { border-radius: 2px; }
-.rk-ps-lrh { display: flex; justify-content: space-between; gap: 6px; padding: 0 6px; }
-.rk-ps-table .rk-ps-lrh small { display: inline; font-weight: 400; letter-spacing: 0; text-transform: none; }
 @container rk (max-width: 899.98px) {
   .rk-ps-pair { grid-template-columns: minmax(0, 1fr); }
 }
 @container rk (max-width: 599.98px) {
-  .rk-ps-chars { display: flex; overflow-x: auto; scrollbar-width: none; }
-  .rk-ps-chars::-webkit-scrollbar { display: none; }
-  .rk-ps-chars button { flex: none; padding: 10px 12px; }
-  /* These notes say how much was counted, so they stay where the other sections drop theirs. */
-  :is(.rk-ps-head, .rk-ps) .sec-note { display: block; flex: 0 1 auto; }
-  .rk-ps-counted { padding: 14px 16px; }
-  .rk-ps-counted dd small { display: block; margin: 4px 0 0; font-size: var(--fs-1); }
   .rk-ps .rk-tab-panel { padding: 14px 12px; }
-  .rk-ps-versus { gap: 10px; padding: 8px 0 8px 12px; }
-  .rk-ps-foes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .rk-ps-foes::-webkit-scrollbar { display: none; }
-  .rk-ps-foes button { flex: none; }
-  .rk-ps-views button { padding: 12px 4px; letter-spacing: 0.04em; }
-  .rk-ps-lens span:nth-child(3n) { min-width: 92px; }
-  .rk-ps-who button { padding: 8px 4px; }
-  .rk-ps-who .rk-face + span { display: none; }
-  .rk-ps-lr div:not(.rk-ps-parts) { grid-template-columns: auto auto; justify-content: center; gap: 0 5px; }
-  .rk-ps-lr .rk-ps-parts.is-thin { grid-column: 1 / -1; grid-row: 2; width: 64px; height: 6px; margin: 3px auto 0; }
-  td.rk-ps-lr { padding-left: 2px; padding-right: 2px; }
-  .rk-ps-lrh { justify-content: center; }
-  .rk-ps-table .rk-ps-lrh small { display: none; }
-  .rk-ps-bar .rk-seg button { padding: 6px; }
 }
 
 /* The player's tabs sit under the header's panel. */

@@ -51,7 +51,8 @@ import {
   tiered,
 } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=de2dd33f93';
+import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=cf2ec38cc8';
+import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=f2c0dc0124';
 import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=080edfcad5';
 
@@ -359,10 +360,19 @@ function hero(ctx) {
     // The ranked record belongs to this character. Never divide its wins by the account's games.
     const sets = own.wins != null && own.losses != null;
     if (sets || games) {
-      const { wins, losses } = sets ? own : games;
-      const rate = sets ? pct(wins, losses) : games.winRate == null ? '–' : `${Math.round(games.winRate * 100)}%`;
-      const result = el('span', '', `${record(wins, losses)} ${sets ? 'sets' : 'games'}`);
-      if (wins + losses >= FEW_GAMES) result.append(` · ${rate} wins`);
+      const result = el('span');
+      const show = ({ wins, losses }, unit) => {
+        result.textContent = `${record(wins, losses)} ${unit}`;
+        if (wins + losses >= FEW_GAMES) result.append(` · ${pct(wins, losses)} wins`);
+      };
+      const usual = () => show(sets ? own : games, sets ? 'sets' : 'games');
+      // A space keeps the line's place until the season's own record is here.
+      result.textContent = '\u00a0';
+      season(ctx).then((list) => {
+        const found = list && byCharacter(list).get(rating.character);
+        if (found) show(found, 'sets');
+        else usual();
+      });
       score.append(result);
     }
   } else if (rating) rank.append(placingLine(rating, 'rk-hero-placing'));
@@ -431,6 +441,16 @@ function fitName(box, title, text, name) {
   document.fonts?.addEventListener('loadingdone', fit);
 }
 
+// The season's sets, read once for the page; null when they cannot be read, and the service's record stands in.
+function season(ctx) {
+  if (!ctx.cache.has('season'))
+    ctx.cache.set(
+      'season',
+      ctx.hasSets ? seasonSets(ctx.base, ctx.profile.player, ctx.table?.startedAt).catch(() => null) : Promise.resolve(null),
+    );
+  return ctx.cache.get('season');
+}
+
 function placingLine(row, className) {
   const line = el('div', className);
   const done = int(row.placementSets),
@@ -455,6 +475,7 @@ function overview(ctx, view) {
   lead.append(roster, latest);
   view.append(lead);
   roster.append(characterTable(ctx));
+  season(ctx).then((sets) => roster.replaceChildren(characterTable(ctx, sets)));
   if (ctx.hasSets) {
     const sets = profile.recentSets.slice(0, 10);
     const all = link('All sets', `${ctx.path}/sets`);
@@ -476,36 +497,34 @@ function overview(ctx, view) {
         result.setAttribute('aria-label', result.title);
         form.append(result);
       }
-      latest.append(form);
-      for (const set of sets.slice(0, 5)) latest.append(...setRow(ctx, set));
-      if (n > 5) {
-        const more = el('details', 'more-results');
-        more.append(el('summary', '', `Show all ${n} sets`));
-        for (const set of sets.slice(5)) more.append(...setRow(ctx, set));
-        latest.append(more);
-      }
+      latest.append(form, ...lastSets(ctx, sets));
     } else latest.append(empty('No rated sets yet.'));
   } else {
     latest.append(section('Recent games'), recentGames(profile.recentMatches.slice(0, 10)));
   }
   if (profile.characters.some(placed)) view.append(ratingGraph(ctx));
-  const two = el('div', 'rk-two');
-  const left = el('div'),
-    right = el('div');
-  left.append(section('Matchups', 'Games'));
-  right.append(section('Head to head', 'Games W–L'));
+  const left = el('div', 'season'),
+    right = el('div', 'rivals');
+  left.append(section('Matchups', 'Sets this season'));
+  right.append(section('Head to head', 'All games W–L'));
   const muBox = el('section', 'rk-panel');
   const hhBox = el('section', 'rk-panel');
   muBox.append(loading('Loading matchups'));
   hhBox.append(loading('Loading opponents'));
   left.append(muBox);
   right.append(hhBox);
-  two.append(left, right);
-  view.append(two);
-  matchupRows(ctx).then(
-    (rows) => muBox.replaceChildren(...matchupSummary(ctx, rows)),
-    () => muBox.replaceChildren(empty('Matchups are unavailable right now.')),
-  );
+  lead.append(right);
+  view.append(left);
+  season(ctx).then(async (sets) => {
+    const every = link('Every matchup', `${ctx.path}/matchups`, 'rk-link rk-more-link');
+    every.dataset.inPage = '';
+    if (sets) return muBox.replaceChildren(sets.length ? seasonMatchups(ctx, sets) : empty('No matchups yet.'), every);
+    // Without the sets there are only games to count.
+    left.querySelector('.sec-note').textContent = 'Games';
+    const { table, update } = matchupTable({ player: true, caption: 'Games by opposing character' });
+    update(byOpponent(await matchupRows(ctx)).slice(0, TOP_MATCHUPS));
+    muBox.replaceChildren(table, every);
+  }).catch(() => muBox.replaceChildren(empty('Matchups are unavailable right now.')));
   opponents(ctx).then(
     (rows) => hhBox.replaceChildren(...rivalList(ctx, rows.slice(0, 5), true)),
     () => hhBox.replaceChildren(empty('Head to head is unavailable right now.')),
@@ -1056,10 +1075,12 @@ function wonSet(ctx, row) {
 
 // ---- Characters ----
 
-function characterTable(ctx) {
+// `season` is the season's sets, undefined while they load and null without them.
+function characterTable(ctx, season) {
   const { profile, table } = ctx;
   const title = el('h2', 'rk-h', 'Characters');
   const list = el('div', 'roster');
+  const records = season && byCharacter(season);
   if (!profile.characters.length) {
     list.append(title, empty('No characters yet.'));
     return list;
@@ -1068,22 +1089,29 @@ function characterTable(ctx) {
   head.append(title);
   for (const label of ['MMR', 'W–L', 'Win']) head.append(el('span', '', label));
   list.append(head);
-  for (const row of profile.characters) {
-    const setRec = setRecord(row, ctx.own.board);
+  const played = (row) => (records ? Number(records.has(row.character)) : 1);
+  for (const row of [...profile.characters].sort((a, b) => played(b) - played(a))) {
+    const setRec = records ? (records.get(row.character) ?? recordOf([])) : setRecord(row, ctx.own.board);
     const { wins, losses } = setRec ?? row;
     // Some responses give the number of sets without the set record. Label W–L by its own unit.
     const sets = setRec ? setRec.sets : int(row.ratedSets);
     const count = setRec ? sets ?? wins + losses : row.games;
     const games = fmt(count) + (setRec ? ' set' : ' game') + (count === 1 ? '' : 's');
+    const pending = season === undefined && ctx.hasSets;
     const rank = placed(row) ? row.rank : Number.isFinite(row.mmr) ? 'Placing' : 'Unranked';
     const name = el('span');
-    name.append(el('b', '', characterName(row.character)), el('small', '', `${rank} · ${games}`));
+    name.append(el('b', '', characterName(row.character)), el('small', '', pending ? rank : `${rank} · ${games}`));
     const mmr = el('b', '', placed(row) ? fmt(row.mmr) : '–');
     if (placed(row) && settling(row.rd, table)) mmr.append(unsure());
     const rate = setRec ? pct(wins, losses) : row.winRate == null ? '–' : Math.round(row.winRate * 100) + '%';
     const details = el('details', 'roster-item');
     const summary = el('summary', 'roster-row');
-    summary.append(name, mmr, el('span', '', record(wins, losses)), el('span', '', wins + losses < FEW_GAMES ? '–' : rate));
+    summary.append(
+      name,
+      mmr,
+      el('span', '', pending ? '' : wins + losses ? record(wins, losses) : '–'),
+      el('span', '', pending ? '' : wins + losses < FEW_GAMES ? '–' : rate),
+    );
     const more = el('div', 'roster-more');
     if (placed(row)) {
       const next = nextBadge(table, row.rankId, row.mmr);
@@ -1094,8 +1122,18 @@ function characterTable(ctx) {
     else more.append(el('span', '', 'No rated set yet'));
     if (wins + losses && wins + losses < FEW_GAMES)
       more.append(el('span', '', `Small sample · ${rate} on ${record(wins, losses)} ${setRec ? 'sets' : 'games'}`));
-    if (setRec) more.append(el('span', '', `Games ${record(row.wins, row.losses)}`));
+    if (setRec?.expected != null && setRec.sets)
+      more.append(el('span', '', `Expected ${setRec.expected.toFixed(1)} wins, won ${fmt(setRec.wins)}`));
+    if (setRec) {
+      const [won, lost] = records ? [setRec.gameWins, setRec.gameLosses] : [row.wins, row.losses];
+      more.append(el('span', '', `Games ${record(won, lost)}`));
+    }
     else if (sets != null) more.append(el('span', '', `Rated sets ${fmt(sets)}`));
+    if (playstyleAddress(profile)) {
+      const style = link('Playstyle', `${ctx.path}/playstyle?character=${row.character}`);
+      style.dataset.inPage = '';
+      more.append(style);
+    }
     details.append(summary, more);
     list.append(details);
   }
@@ -1103,6 +1141,36 @@ function characterTable(ctx) {
 }
 
 // ---- Sets ----
+
+// The latest sets. Opening one marks every set against the same player and adds them up, with the rating kept apart for
+// each of the player's own characters.
+function lastSets(ctx, sets) {
+  const rows = sets.map((set) => ({ set, key: rivalKey(set), nodes: setRow(ctx, set) }));
+  const sum = el('p', 'rival-sum');
+  sum.setAttribute('role', 'status');
+  let open = null;
+  const show = (next) => {
+    open = next;
+    for (const each of rows) {
+      const [button, detail] = each.nodes;
+      button.setAttribute('aria-expanded', String(each === open));
+      button.classList.toggle('is-rival', each.key === open?.key);
+      detail.hidden = each !== open;
+    }
+    sum.replaceChildren();
+    if (!open) return;
+    const met = rows.filter((each) => each.key === open.key).map((each) => each.set);
+    const { wins, losses, gameWins, gameLosses } = recordOf(met);
+    const rating = ratingBy(met).map(({ character, change }) => `${characterName(character)} ${signed(change)} MMR`);
+    const { player } = open.set.players[1];
+    const href = vsPath(ctx, player);
+    const name = href ? link(player.name, href) : el('b', '', player.name);
+    if (href) name.dataset.inPage = '';
+    sum.append(name, ` · ${record(wins, losses)} · Games ${record(gameWins, gameLosses)} · ${rating.join(' · ')}`);
+  };
+  for (const each of rows) each.nodes[0].addEventListener('click', () => show(each === open ? null : each));
+  return [sum, ...rows.flatMap((each) => each.nodes)];
+}
 
 // One set from the player's side: result and score, their character, the opponent, the games, the MMR change.
 // It opens to show the rounds, both players before and after, and a link to the set page.
@@ -1159,11 +1227,6 @@ function setRow(ctx, set) {
   if (page) detail.append(link('Set page', page));
   const them = playerPath(other.player);
   if (them) detail.append(link(`${other.player.name}'s page`, them));
-  row.addEventListener('click', () => {
-    const open = row.getAttribute('aria-expanded') !== 'true';
-    row.setAttribute('aria-expanded', String(open));
-    detail.hidden = !open;
-  });
   return [row, detail];
 }
 
@@ -1277,29 +1340,34 @@ function byOpponent(rows, character) {
 }
 const winShare = (row) => (row.wins + row.losses ? row.wins / (row.wins + row.losses) : null);
 
-function matchupSummary(ctx, rows) {
-  const items = byOpponent(rows);
-  if (!items.length) return [empty('No matchups yet.')];
-  const enough = items.filter((row) => row.games >= FEW_GAMES && row.winRate != null);
-  const line = (row) => {
-    const item = el('div', 'opponent-line');
-    const name = el('span');
-    name.append(el('b', '', characterName(row.character)), el('small', '', `${fmt(row.games)} games`));
-    item.append(name, el('span', '', record(row.wins, row.losses)));
-    if (row.winRate != null) item.append(el('b', '', Math.round(row.winRate * 100) + '%'));
-    return item;
-  };
-  const by = (side) => (a, b) => side * (a.winRate - b.winRate) || b.games - a.games;
-  const best = enough.filter((row) => row.winRate > 0.5).sort(by(-1)).slice(0, 3);
-  const worst = enough.filter((row) => row.winRate < 0.5).sort(by(1)).slice(0, 3);
-  const out = [];
-  for (const [title, list] of [['Best', best], ['Worst', worst]])
-    if (list.length) out.push(el('p', 'summary-unit', `${title} · ${FEW_GAMES}+ games`), ...list.map(line));
-  if (!out.length) out.push(...items.slice(0, 5).map(line));
-  const every = link('Every matchup', `${ctx.path}/matchups`, 'rk-link rk-more-link');
-  every.dataset.inPage = '';
-  out.push(every);
-  return out;
+// The season's sets against each character: who played it, the record and the wins to expect from the ratings.
+const TOP_MATCHUPS = 8;
+function seasonMatchups(ctx, sets) {
+  const table = el('table', 'matchup-table season-matchups');
+  table.setAttribute('aria-label', 'Sets by opposing character');
+  const head = table.createTHead().insertRow();
+  for (const title of ['Opponent', 'W–L', 'Expected wins']) {
+    const cell = el('th', '', title);
+    cell.scope = 'col';
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const row of byMatchup(sets).slice(0, TOP_MATCHUPS)) {
+    const line = body.insertRow();
+    const who = el('th', '', characterName(row.character));
+    who.scope = 'row';
+    const { player, sets: times } = row.rival;
+    const href = vsPath(ctx, player);
+    const rival = href ? link(player.name, href, '') : el('span', '', player.name);
+    if (href) rival.dataset.inPage = '';
+    const small = el('small');
+    if (row.players === 1) small.append('Only ', rival);
+    else small.append(`${row.players} players · `, rival, ` ${fmt(times)} of ${fmt(row.sets)}`);
+    who.append(small);
+    const expected = row.expected === null ? '–' : row.expected.toFixed(1);
+    line.append(who, el('td', '', record(row.wins, row.losses)), el('td', '', expected));
+  }
+  return table;
 }
 
 function matchupsTab(ctx, view) {
@@ -1331,7 +1399,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=a9f8b764c3');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=a4f73e003b');
     if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache);
   } catch {
     unavailable();

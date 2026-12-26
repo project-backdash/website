@@ -82,6 +82,7 @@ function games(value, what) {
   const since = value.since === undefined ? null : time(value.since, `${what}.since`);
   return total === null || counted <= total ? { counted, total, since } : bad(what);
 }
+const frames = (value, what) => (Number.isSafeInteger(value) && Math.abs(value) < 100 ? value : bad(what));
 const sum = (row, keys) => keys.reduce((total, key) => total + row[key], 0);
 
 function character(row, at) {
@@ -93,6 +94,8 @@ function character(row, at) {
     return {
       command: text(move.command, `${where}.command`),
       name: optional(move.name, `${where}.name`),
+      // The player's own frames after the move is blocked; null where too few games showed it.
+      onBlock: move.onBlock === undefined ? null : frames(move.onBlock, `${where}.onBlock`),
       // A situation without uses is left out of the file.
       ...used(
         SITUATIONS.map((key) => move[key] ?? 0),
@@ -199,14 +202,14 @@ function steps(value, what) {
       frames: row.frames,
       ...did,
       chances: sum(did, ACTIONS),
-      attacks: top(row.attacks ?? [], did.attack, `${where}.attacks`),
+      attacks: top(row.attacks ?? [], did.attack, `${where}.attacks`, 200),
     };
   });
 }
 
-// The up to three most used of something, which are never more than all its uses.
-function top(value, all, what) {
-  const read = list(value, 3, what).map((item, at) => ({
+// The most used of something, which are never more than all its uses.
+function top(value, all, what, most = 3) {
+  const read = list(value, most, what).map((item, at) => ({
     command: text(object(item, `${what}[${at}]`).command, `${what}[${at}].command`),
     uses: count(item.uses, `${what}[${at}].uses`),
   }));
@@ -239,6 +242,49 @@ export function readPlaystyle(value) {
   const characters = list(value.characters, CHARACTERS.length, 'characters').map(character);
   if (new Set(characters.map((row) => row.character)).size !== characters.length) bad('characters');
   return { updatedAt, games: games(value.games, 'games'), characters };
+}
+
+// A character's counts against everyone but one opponent: each count less that opponent's. The usual punishes are left
+// out, since the file has only the first few of each.
+export function without(all, other) {
+  const less = (from, taken, keys) => Object.fromEntries(keys.map((key) => [key, from[key] - (taken?.[key] ?? 0)]));
+  const listLess = (from, taken, keys, by) => {
+    const found = new Map(taken.map((item) => [by(item), item]));
+    return from.map((item) => ({ ...item, ...less(item, found.get(by(item)), keys) })).filter((item) => item[keys[0]]);
+  };
+  const named = (item) => `${item.command}\n${item.name}`;
+  const after = (key) =>
+    all[key] &&
+    all[key].map((step, at) => {
+      const taken = other[key]?.[at];
+      const attacks = listLess(step.attacks, taken?.attacks ?? [], ['uses'], (item) => item.command);
+      return { frames: step.frames, ...less(step, taken, [...ACTIONS, 'chances']), attacks };
+    });
+  const { movement: moved, blockPunishes: punishes } = all;
+  return {
+    games: { counted: all.games.counted - other.games.counted, total: null, since: null },
+    rounds: all.rounds - other.rounds,
+    moves: listLess(all.moves, other.moves, ['all', ...SITUATIONS], named),
+    throws: listLess(all.throws, other.throws, ['uses', 'broken'], named),
+    throwBreaks: Object.fromEntries(
+      BREAKS.map((key) => [key, less(all.throwBreaks[key], other.throwBreaks[key], [...OUTCOMES, 'chances'])]),
+    ),
+    blockPunishes: punishes && {
+      games: punishes.games - (other.blockPunishes?.games ?? 0),
+      rows: punishes.rows.map((row, at) => ({
+        frames: row.frames,
+        ...less(row, other.blockPunishes?.rows[at], ['punished', 'missed']),
+        responses: [],
+      })),
+    },
+    movement: moved && {
+      ...less(moved, other.movement, ['games', 'rounds', 'backdashes', 'waveDashes']),
+      sidesteps: less(moved.sidesteps, other.movement?.sidesteps, ['left', 'right']),
+      sidewalks: less(moved.sidewalks, other.movement?.sidewalks, ['left', 'right']),
+    },
+    afterBlocking: after('afterBlocking'),
+    afterBlocked: after('afterBlocked'),
+  };
 }
 
 // The player's playstyle, or null when there is none. Anything unusable throws.

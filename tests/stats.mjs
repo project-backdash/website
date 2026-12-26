@@ -46,7 +46,7 @@ try {
   const child = spawn(browser, [
     '--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--disable-extensions',
     '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    '--user-data-dir=' + profile, '--dump-dom', '--virtual-time-budget=5000',
+    '--user-data-dir=' + profile, '--dump-dom', '--virtual-time-budget=15000',
     'http://127.0.0.1:' + server.address().port + '/',
   ], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
   let result = '';
@@ -106,6 +106,7 @@ async function checks(playerPage, parsePlayerRoute) {
   };
   const pending = Promise.withResolvers();
   let failed = false;
+  let season = null;
   window.fetch = async (address) => {
     const url = new URL(address, location.href);
     const part = url.pathname.split('/').at(-1);
@@ -134,6 +135,7 @@ async function checks(playerPage, parsePlayerRoute) {
       { ...game, opponentCharacter: 'lili', games: 1, wins: 0, winRate: 0 },
     ] });
     if (part === 'head-to-head') return response({ totalGames: 2, rows: [{ ...game, opponent, lastPlayedAt: date }] });
+    if (part === 'sets' && season) return response({ ...empty, rows: season });
     if (part === 'sets') {
       const c = url.searchParams.get('character');
       if (url.searchParams.has('opponent')) {
@@ -149,7 +151,7 @@ async function checks(playerPage, parsePlayerRoute) {
   function open(route) {
     const path = '/player/' + player.name + '-' + player.tag + route;
     history.replaceState(null, '', path);
-    playerPage(main, parsePlayerRoute(path), location.origin);
+    playerPage(main, parsePlayerRoute(location.pathname), location.origin);
   }
   open('/matchups');
   const button = await ready('thead th:nth-child(2) button');
@@ -181,26 +183,104 @@ async function checks(playerPage, parsePlayerRoute) {
   const electric = rows.find((r) => r.cells[0].innerText.includes('EWGF'));
   const regular = rows.find((r) => /\bWGF\b/.test(r.cells[0].innerText));
   assert(regular && electric && regular !== electric, 'EWGF and WGF must be separate');
+  const style = json.characters.find((c) => c.character === 'devil_jin');
+  const { readPlaystyle, without, STEPS } = await import('/assets/js/playstyle-data.mjs');
+  const checked = readPlaystyle(json).characters.find((c) => c.character === 'devil_jin');
+  const bryan = checked.opponents.find((c) => c.character === 'bryan_fury');
+  const rest = without(checked, bryan);
+  // Against the others is everything less that opponent, never the same games counted twice.
+  for (const [at, step] of rest.afterBlocked.entries())
+    for (const key of ['chances', 'attack', 'backdash', 'block', 'hit'])
+      assert(step[key] === checked.opponents.filter((c) => c !== bryan)
+        .reduce((sum, c) => sum + (c.afterBlocked?.[at][key] ?? 0), 0), `Others at ${STEPS[at]}: ${key}`);
+  assert(rest.movement.rounds + bryan.movement.rounds === checked.movement.rounds, 'Rounds against the others');
+  assert(rest.moves.every((move) => move.all > 0), 'A move never used against the others is not theirs');
+
+  assert(find('select[aria-label="Situation"]').value === 'neutral', 'Neutral first');
+  assert(rows[0].cells.length === 3 && /^[+−]?\d+$/.test(rows[0].cells[1].innerText), 'Frames on block');
   await choose('Situation', 'combo');
-  const combos = json.characters.find((c) => c.character === 'devil_jin').moves.filter((m) => m.combo);
-  const caption = find('.rk-ps-moves').closest('section').querySelector('.sec-note');
-  assert(caption.textContent === combos.length + ' different moves', 'Move count must reflect the situation');
-  await choose('Situation', 'all');
-  for (const key of ['10', '8', '5', '1', '0', '-1', '-5', '-8', '-10']) {
-    await choose('Frame range', key);
-    assert(main.querySelectorAll('.frame-row').length === 1, 'Frame group ' + key);
+  const combos = style.moves.filter((m) => m.combo);
+  const uses = combos.reduce((sum, move) => sum + move.combo, 0);
+  assert(find('.rk-ps-moves thead').innerText.includes(uses.toLocaleString('en-US') + ' moves'), 'Moves in the situation');
+  assert(location.search.includes('situation=combo'), 'The address keeps the situation');
+  const frames = 'After Devil Jin is blocked: frames';
+  let order;
+  for (const key of STEPS.map(String)) {
+    await choose(frames, key);
+    const names = [...main.querySelectorAll('.rk-ps-blocked tbody tr:not(.inner-row) td:first-child')].map((c) => c.innerText.trim());
+    assert(names.includes('Got hit') && names.includes('Block'), 'Block and Got hit have rows of their own');
+    assert(!order || order === names.join(), 'Rows keep their order at ' + key);
+    order = names.join();
   }
   await choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
-  const count = find('.frame-top:is(summary) > :last-child').textContent.split(' ')[0].trim();
-  assert(find('.frame-list').closest('section').querySelector('.sec-note').innerText.startsWith(count + ' '),
-    'Frame total must reflect the selected range');
-  await choose('Character', 'kazuya_mishima');
+  await choose(frames, '-1');
+  const [, bryans, others] = find('.rk-ps-blocked tbody tr').cells;
+  const step = STEPS.indexOf(-1);
+  assert(bryans.innerText.includes(bryan.afterBlocked[step].attack) && others.innerText.includes(rest.afterBlocked[step].attack),
+    'Attacks against the opponent and the others');
+  const toggle = find('.rk-ps-blocked .row-toggle');
+  assert(!find('.rk-ps-blocked .inner-row').offsetHeight, 'Attacks start closed');
+  toggle.click();
+  assert(find('.rk-ps-blocked .inner-row').offsetHeight, 'Attacks open');
+  for (const [title, name] of [['Defense', 'breaks'], ['Movement', 'movement']]) {
+    [...main.querySelectorAll('.style-tabs button')].find((b) => b.innerText === title).click();
+    assert(find('.rk-ps-' + name + ' thead').innerText.includes('vs others'), title + ' compares too');
+  }
+  const address = location.pathname.replace(/^.*(?=\/playstyle)/, '') + location.search;
+  assert(/character=devil_jin.*opponent=bryan_fury.*view=movement/.test(address), 'The address keeps the choice');
+  open(address);
+  await ready('.rk-ps-movement');
+  assert(find('.style-answer').innerText.includes('Devil Jin vs Bryan Fury'), 'The address brings the choice back');
+  open('/playstyle?character=nobody&opponent=x&view=y&blocked=3');
+  await ready('.rk-ps-moves');
+  // Two quick changes: the last one stands.
+  const picker = find('select[aria-label="Character"]');
+  for (const id of ['nina_williams', 'heihachi_mishima']) {
+    picker.value = id;
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+  assert(find('.style-answer').innerText.includes('Heihachi'), 'The last character chosen is the one shown');
+  await choose('Character', 'raven');
   assert(find('.style-answer').innerText.includes('Small sample'), 'Few counted games');
+  await choose('Opponent', json.characters.find((c) => c.character === 'raven').opponents[0].character);
+  assert(find('.rk-ps-moves') && !/NaN|undefined|Infinity/.test(main.innerText), 'One opponent and nobody else');
   await choose('Character', 'mokujin');
   assert(!find('.rk-ps-moves') && /0 of 14 games counted/.test(main.innerText), 'No counted games');
   find('.counted-list button').click();
   assert(find('.rk-ps-moves'), 'Return to a counted character');
+
+  // The Overview counts the season's sets and leaves older ones out.
+  const { seasonSets, byCharacter, byMatchup } = await import('/assets/js/ranked-season.mjs');
+  const rated = (day, won, name, mine, theirs, change) => {
+    const set = gameSet('devil_jin');
+    set.date = `2026-11-${day}T00:00:00Z`;
+    set.players[0] = { ...set.players[0], won, score: won ? 2 : 1, ratingChange: { before: mine, after: mine + change, change } };
+    set.players[1] = { ...set.players[1], won: !won, score: won ? 0 : 2, player: { name, tag: '4356' },
+      ratingChange: { before: theirs, after: theirs - change, change: -change } };
+    return set;
+  };
+  season = [rated('09', true, 'Rival', 1500, 1500, 15), rated('08', false, 'Rival', 1500, 1500, -19),
+    rated('07', true, 'Other', 1700, 1300, 2), rated('01', true, 'Old', 1500, 1500, 10)];
+  const inSeason = await seasonSets(location.origin, player, '2026-11-05T00:00:00Z');
+  const total = byCharacter(inSeason).get('devil_jin');
+  assert(inSeason.length === 3 && total.wins === 2 && total.losses === 1, 'Only the season counts');
+  assert(Math.abs(total.expected - (1 + 1 / 1.1)) < 1e-9, 'Expected wins from the ratings before each set');
+  const [king] = byMatchup(inSeason);
+  assert(king.players === 2 && king.rival.player.name === 'Rival' && king.rival.sets === 2, 'Who played the matchup');
+  profile.recentSets = season.slice(0, 3);
+  open('');
+  await ready('.result-row');
+  const lines = [...main.querySelectorAll('.result-row')];
+  lines[1].click();
+  assert(lines[0].classList.contains('is-rival') && lines[1].classList.contains('is-rival')
+    && !lines[2].classList.contains('is-rival'), 'Every set against that player is marked');
+  assert(/1–1 · Games 3–2 · Devil Jin −4 MMR/.test(find('.rival-sum').innerText), 'Their sets add up: ' + find('.rival-sum').innerText);
+  lines[1].click();
+  assert(!find('.is-rival') && !find('.rival-sum').innerText, 'A second tap clears it');
+  profile.recentSets = [];
+  season = null;
 
   const realName = opponent.name;
   opponent.name = 'Rival';
@@ -236,7 +316,8 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(find('.roster'), 'A partial rating needs no leaderboard row');
   profile.characters = [{ ...row, ratedSets: 4, rank: 'Master', rankId: 'rank_20' }];
   open('');
-  const roster = await ready('.roster');
+  await ready('.roster summary > :nth-child(3):not(:empty)');
+  const roster = find('.roster');
   assert(roster.querySelector('summary').innerText.includes('2 games'), 'Do not label a game record as sets');
   profile.characters = [];
   profile.rating = null;
