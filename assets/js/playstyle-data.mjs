@@ -172,6 +172,8 @@ function tally(row, played, what) {
     movement: moved,
     afterBlocking: moved && steps(row.afterBlocking, `${what}.afterBlocking`),
     afterBlocked: moved && steps(row.afterBlocked, `${what}.afterBlocked`),
+    movesOnBlock: byMove(row.movesOnBlock ?? [], `${what}.movesOnBlock`),
+    movesBlocked: byMove(row.movesBlocked ?? [], `${what}.movesBlocked`),
   };
 }
 
@@ -205,6 +207,27 @@ function steps(value, what) {
       attacks: top(row.attacks ?? [], did.attack, `${where}.attacks`, 200),
     };
   });
+}
+
+// What the player did after one move was blocked: their own, or one of the opponent's that they blocked.
+function byMove(value, what) {
+  const read = list(value, 1000, what).map((row, index) => {
+    const where = `${what}[${index}]`;
+    object(row, where);
+    const did = Object.fromEntries(ACTIONS.map((key) => [key, count(row[key] ?? 0, `${where}.${key}`)]));
+    const attacks = list(row.attacks ?? [], 200, `${where}.attacks`).map((each) => {
+      const [command, uses] = list(each, 2, `${where}.attacks`);
+      return { command, uses };
+    });
+    return {
+      command: text(row.command, `${where}.command`),
+      name: optional(row.name, `${where}.name`),
+      ...did,
+      chances: sum(did, ACTIONS) || bad(where),
+      attacks: top(attacks, did.attack, `${where}.attacks`, 200),
+    };
+  });
+  return new Set(read.map(named)).size === read.length ? read : bad(what);
 }
 
 // The most used of something, which are never more than all its uses.
@@ -244,6 +267,8 @@ export function readPlaystyle(value) {
   return { updatedAt, games: games(value.games, 'games'), characters };
 }
 
+export const named = (item) => `${item.command}\n${item.name}`;
+
 // A character's counts against everyone but one opponent: each count less that opponent's. The usual punishes are left
 // out, since the file has only the first few of each.
 export function without(all, other) {
@@ -252,7 +277,6 @@ export function without(all, other) {
     const found = new Map(taken.map((item) => [by(item), item]));
     return from.map((item) => ({ ...item, ...less(item, found.get(by(item)), keys) })).filter((item) => item[keys[0]]);
   };
-  const named = (item) => `${item.command}\n${item.name}`;
   const after = (key) =>
     all[key] &&
     all[key].map((step, at) => {
@@ -284,6 +308,14 @@ export function without(all, other) {
     },
     afterBlocking: after('afterBlocking'),
     afterBlocked: after('afterBlocked'),
+    movesOnBlock: all.movesOnBlock.flatMap((move) => {
+      const taken = other.movesOnBlock.find((each) => named(each) === named(move));
+      const attacks = listLess(move.attacks, taken?.attacks ?? [], ['uses'], (item) => item.command);
+      const rest = { ...move, ...less(move, taken, [...ACTIONS, 'chances']), attacks };
+      return rest.chances ? [rest] : [];
+    }),
+    // Another character's move with the same command is another move.
+    movesBlocked: [],
   };
 }
 

@@ -52,7 +52,7 @@ import {
 } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=cf2ec38cc8';
-import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=f2c0dc0124';
+import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=7039cdbacd';
 import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=080edfcad5';
 
@@ -1399,7 +1399,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=a4f73e003b');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=32fd3b2c53');
     if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache);
   } catch {
     unavailable();

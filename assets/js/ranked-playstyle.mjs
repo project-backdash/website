@@ -4,8 +4,8 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { STEPS, without } from '/assets/js/playstyle-data.mjs?v=f2c0dc0124';
-import { FEW_GAMES, FILTERS, VIEWS, many } from '/assets/js/ranked-playstyle-views.mjs?v=b2a6678b07';
+import { without } from '/assets/js/playstyle-data.mjs?v=7039cdbacd';
+import { FEW_GAMES, FILTERS, VIEWS, many } from '/assets/js/ranked-playstyle-views.mjs?v=6004b5cbd0';
 
 // "Since 16 Nov 2026", in the reader's own day; the year stays, since a count goes on past the new one.
 const since = (games) =>
@@ -57,9 +57,9 @@ function fromAddress(state, characters) {
   state.opponent = pick('opponent', met, null);
   state.view = pick('view', VIEWS.map(([name]) => name), VIEWS[0][0]);
   state.filter = pick('situation', FILTERS.map(([id]) => id), START.filter);
-  const steps = STEPS.map(String);
-  state.afterBlocked = Number(pick('blocked', steps, START.afterBlocked));
-  state.afterBlocking = Number(pick('blocking', steps, START.afterBlocking));
+  // The view keeps only what this character has, and opens on the usual one otherwise.
+  state.afterBlocked = query.get('blocked');
+  state.afterBlocking = query.get('blocking');
 }
 // The address names the character and whatever is not as the page opens, so it can be shared and reloaded.
 function toAddress(state) {
@@ -67,13 +67,13 @@ function toAddress(state) {
   if (state.opponent) query.set('opponent', state.opponent);
   if (state.view !== VIEWS[0][0]) query.set('view', state.view);
   if (state.filter !== START.filter) query.set('situation', state.filter);
-  if (state.afterBlocked !== START.afterBlocked) query.set('blocked', state.afterBlocked);
-  if (state.afterBlocking !== START.afterBlocking) query.set('blocking', state.afterBlocking);
+  if (state.view === 'offense' && state.afterBlocked !== state.usual.afterBlocked) query.set('blocked', state.afterBlocked);
+  if (state.view === 'defense' && state.afterBlocking !== state.usual.afterBlocking) query.set('blocking', state.afterBlocking);
   history.replaceState(history.state, '', `${location.pathname}?${query}`);
 }
 
 // `cache` keeps what was chosen while the reader visits the page's other tabs.
-const START = { filter: 'neutral', afterBlocked: -1, afterBlocking: 1 };
+const START = { filter: 'neutral', afterBlocked: null, afterBlocking: null };
 let tabCount = 0;
 export function playstyleTab(playstyle, view, cache) {
   const { characters } = playstyle;
@@ -83,8 +83,8 @@ export function playstyleTab(playstyle, view, cache) {
       opponent: null,
       view: VIEWS[0][0],
       ...START,
-      // The rows that are open.
-      opened: new Set(),
+      // What each opens on, which the address leaves out.
+      usual: {},
     });
   const state = cache.get('playstyle');
   fromAddress(state, characters);

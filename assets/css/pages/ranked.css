@@ -552,11 +552,6 @@ html:has(.rk-share[open]) { overflow: hidden; }
 .rk-ps-table td { padding-top: 8px; padding-bottom: 8px; line-height: 1.3; }
 .rk-ps-table td:first-child { width: 100%; overflow-wrap: anywhere; }
 .rk-ps-table small { display: block; margin-top: 1px; color: var(--text-3); font-size: var(--fs-1); }
-.rk-ps-said span { display: block; white-space: nowrap; }
-.rk-ps-said small { display: inline-block; min-width: 26px; margin: 0; }
-.rk-ps-breaks th { padding-bottom: 8px; vertical-align: bottom; }
-.rk-ps-breaks th small { font-weight: 400; letter-spacing: 0; text-transform: none; }
-.rk-ps-breaks td span { display: inline-block; min-width: 52px; }
 
 @container rk (max-width: 899.98px) {
   .rk-ps-pair { grid-template-columns: minmax(0, 1fr); }

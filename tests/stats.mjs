@@ -64,6 +64,15 @@ async function checks(playerPage, parsePlayerRoute) {
   const main = document.querySelector('main');
   const find = (selector) => main.querySelector(selector);
   const assert = (value, message) => { if (!value) throw Error(message); };
+  // Chrome never paints while it only dumps the page, so a picture would wait for its width forever.
+  window.ResizeObserver = class {
+    constructor(sized) {
+      this.sized = sized;
+    }
+    observe(node) {
+      setTimeout(() => this.sized([{ contentRect: node.getBoundingClientRect() }]));
+    }
+  };
   const ready = (selector) => new Promise((done) => {
     const observer = new MutationObserver(check);
     function check() {
@@ -195,37 +204,47 @@ async function checks(playerPage, parsePlayerRoute) {
         .reduce((sum, c) => sum + (c.afterBlocked?.[at][key] ?? 0), 0), `Others at ${STEPS[at]}: ${key}`);
   assert(rest.movement.rounds + bryan.movement.rounds === checked.movement.rounds, 'Rounds against the others');
   assert(rest.moves.every((move) => move.all > 0), 'A move never used against the others is not theirs');
+  const jab = (from) => from.movesOnBlock.find((move) => move.command === '1,1');
+  assert(jab(rest).chances + jab(bryan).chances === jab(checked).chances, 'A blocked move against the others');
 
   assert(find('select[aria-label="Situation"]').value === 'neutral', 'Neutral first');
-  assert(rows[0].cells.length === 3 && /^[+−]?\d+$/.test(rows[0].cells[1].innerText), 'Frames on block');
+  assert(rows[0].cells.length === 4 && /^[+−]?\d+$/.test(rows[0].cells[1].innerText), 'Frames on block');
   await choose('Situation', 'combo');
   const combos = style.moves.filter((m) => m.combo);
   const uses = combos.reduce((sum, move) => sum + move.combo, 0);
   assert(find('.rk-ps-moves thead').innerText.includes(uses.toLocaleString('en-US') + ' moves'), 'Moves in the situation');
   assert(location.search.includes('situation=combo'), 'The address keeps the situation');
-  const frames = 'After Devil Jin is blocked: frames';
-  let order;
-  for (const key of STEPS.map(String)) {
-    await choose(frames, key);
-    const names = [...main.querySelectorAll('.rk-ps-blocked tbody tr:not(.inner-row) td:first-child')].map((c) => c.innerText.trim());
-    assert(names.includes('Got hit') && names.includes('Block'), 'Block and Got hit have rows of their own');
-    assert(!order || order === names.join(), 'Rows keep their order at ' + key);
-    order = names.join();
+  // What follows a blocked move, most frequent first, whatever was chosen.
+  const next = () => [...main.querySelectorAll('.ps-to tbody tr')].map((row) => [...row.cells].map((cell) => cell.innerText.trim()));
+  for (const key of [...find('select[aria-label="Blocked"]').options].map((option) => option.value).slice(0, 12)) {
+    await choose('Blocked', key);
+    const times = next().filter(([name]) => !/^\d+ more$/.test(name)).map((cells) => Number(cells[2].replace(',', '')));
+    assert(times.length && times.every((n, at) => n > 0 && (!at || n <= times[at - 1])), 'Most frequent first after ' + key);
   }
+  await choose('Situation', 'neutral');
+  await ready('.ps-move');
+  const habit = find('.ps-habits button');
+  habit.click();
+  assert(habit.getAttribute('aria-pressed') === 'true' && next()[0][0], 'A flowchart opens');
+  assert(find('.ps-move.is-on'), 'Its move is marked on the frame line');
   await choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
-  await choose(frames, '-1');
-  const [, bryans, others] = find('.rk-ps-blocked tbody tr').cells;
+  await choose('Blocked', '-1');
   const step = STEPS.indexOf(-1);
-  assert(bryans.innerText.includes(bryan.afterBlocked[step].attack) && others.innerText.includes(rest.afterBlocked[step].attack),
-    'Attacks against the opponent and the others');
-  const toggle = find('.rk-ps-blocked .row-toggle');
-  assert(!find('.rk-ps-blocked .inner-row').offsetHeight, 'Attacks start closed');
-  toggle.click();
-  assert(find('.rk-ps-blocked .inner-row').offsetHeight, 'Attacks open');
+  const backdashed = next().find(([name]) => name === 'Backdash');
+  const said = (from) => Math.round((100 * from.backdash) / from.chances) + '%';
+  assert(backdashed[1] === said(bryan.afterBlocked[step]) && backdashed[2] === said(rest.afterBlocked[step]),
+    'Backdashes against the opponent and the others');
   for (const [title, name] of [['Defense', 'breaks'], ['Movement', 'movement']]) {
     [...main.querySelectorAll('.style-tabs button')].find((b) => b.innerText === title).click();
-    assert(find('.rk-ps-' + name + ' thead').innerText.includes('vs others'), title + ' compares too');
+    if (name === 'breaks') {
+      const heads = find('.rk-ps-breaks thead').innerText;
+      for (const result of ['Broke', 'Too late', 'Wrong button', 'No press']) assert(heads.includes(result), 'Throw breaks: ' + result);
+      const column = find('.ps-plot button:last-child');
+      column.click();
+      assert(column.getAttribute('aria-pressed') === 'true' && find('.ps-from').innerText.includes('+10'), 'A frame range opens');
+    }
+    assert(find('.rk-ps').innerText.includes('vs others'), title + ' compares too');
   }
   const address = location.pathname.replace(/^.*(?=\/playstyle)/, '') + location.search;
   assert(/character=devil_jin.*opponent=bryan_fury.*view=movement/.test(address), 'The address keeps the choice');

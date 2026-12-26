@@ -346,14 +346,12 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rk-ps .rk-ps-table .rk-r { width: 1%; white-space: nowrap; padding-left: 18px; }
 .rk-ps .rk-ps-table thead th { vertical-align: bottom; overflow-wrap: normal; }
 .rk-ps .rk-ps-table thead small { white-space: nowrap; }
-/* The count sits beside its share, in a column of its own width. */
-.rk-ps-table td.rk-r b + small { display: inline-block; min-width: 46px; margin: 0; }
 .rk-ps .rk-ps-table small { font: 400 14px/1.3 var(--font-ui); color: var(--text-2); letter-spacing: 0; text-transform: none; }
 .rk-ps-table td b { font-weight: 600; }
 .rk-ps-table .is-few, .rk-ps-table .is-few b { color: var(--text-2); font-weight: 500; }
 .rk-ps-table .named-fist small { color: var(--gold); font-weight: 600; }
 .rk-ps-table .sum-row td { border-top: 1px solid var(--text-3); border-bottom: 0; }
-.row-toggle, .rk-ps-opponents td button {
+.rk-ps-opponents td button {
   min-height: 32px;
   padding: 0;
   border: 0;
@@ -363,22 +361,122 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
   text-align: left;
   cursor: pointer;
 }
-.row-toggle::after { content: " +"; color: var(--gold); }
-.row-toggle[aria-expanded=true]::after { content: " −"; }
-:is(.row-toggle, .rk-ps-opponents td button):hover { color: var(--gold); }
+.rk-ps-opponents td button:hover { color: var(--gold); }
 .rk-ps-opponents td button { text-decoration: underline; text-underline-offset: 4px; }
 .rk-ps-table abbr { text-decoration: none; }
 .rk-ps .rk-ps-opponents .rk-r, .rk-ps .rk-ps-opponents thead .rk-r { min-width: 0; padding-left: 8px; }
-.rk-ps .rk-ps-table .inner-row td:first-child { padding-left: 18px; color: var(--text-2); }
-.inner-row td { background: var(--band); }
 .rk-ps .rk-ps-more { min-height: 42px; font-size: 16px; }
-.rk-ps .rk-ps-said span { display: block; white-space: nowrap; }
-.rk-ps .rk-ps-said small { display: inline; }
 .rk-ps .sheet-select { max-width: 100%; }
 .rk-ps section .sheet-select { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .rk-ps section .sheet-select select { flex: 1 1 0; max-width: 220px; }
 .rk-ps .rk-ps-bar { min-height: 42px; margin-bottom: 0; }
 .rk-ps .rk-ps-bar .sheet-select { flex: 1 1 160px; }
+/* Playstyle: what kind of choice a mark stands for. The same five everywhere, with a quiet one for the rest. */
+.rk-ps { --attack: #c98a1f; --throw: #d6455d; --step: #3e9bd6; --dash: #2fa77a; --guard: #9a7be0; --other: #6d6062; --good-part: #2fa77a; }
+.rk-ps .is-attack { --kind: var(--attack); }
+.rk-ps .is-throw { --kind: var(--throw); }
+.rk-ps .is-step { --kind: var(--step); }
+.rk-ps .is-dash { --kind: var(--dash); }
+.rk-ps .is-guard { --kind: var(--guard); }
+.rk-ps .is-other { --kind: var(--other); }
+.rk-ps .is-good { --kind: var(--good-part); }
+.ps-key { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 2px; background: var(--kind); }
+.rk-ps svg { display: block; overflow: visible; font-family: var(--font-ui); }
+.rk-ps svg text { fill: var(--text-1); }
+.ps-caption { margin: 2px 0 0; text-align: center; font-size: 15px; color: var(--text-2); }
+.ps-tip { position: absolute; z-index: 5; top: 0; left: 0; display: grid; gap: 1px; padding: 8px 12px; border-radius: 4px; background: #f2ecec; color: #1a0f11; font-size: 15px; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.ps-tip[hidden] { display: none; }
+
+/* The moves on their frames */
+.ps-line { position: relative; margin-top: 6px; }
+.ps-zone-bad { fill: rgb(214 69 93 / 9%); }
+.ps-axis { stroke: var(--text-3); }
+.ps-zero { stroke: rgb(242 232 232 / 24%); }
+.rk-ps svg .ps-tick { fill: var(--text-2); font-size: 15px; }
+.ps-move circle { fill: #5c4b4e; }
+.ps-move.is-plus circle { fill: #c98a1f; }
+.ps-move.is-bad circle { fill: #a8324a; }
+.rk-ps .ps-move text { fill: #fff; font-weight: 700; pointer-events: none; }
+.rk-ps .ps-move.is-plus text { fill: #160a0c; }
+.rk-ps .ps-move .ps-small { font-size: 14px; font-weight: 500; }
+.ps-move.is-pick { cursor: pointer; }
+.ps-move:hover circle { filter: brightness(1.18); }
+.ps-move.is-on circle { stroke: #fff; stroke-width: 3; }
+
+/* A flowchart */
+.rk-ps section .ps-blocked select { max-width: 320px; }
+.ps-flow { display: grid; grid-template-columns: 148px minmax(50px,1fr) minmax(0,250px); margin-top: 10px; }
+.ps-from { display: flex; flex-direction: column; align-self: start; justify-content: center; margin-top: 34px; padding-right: 12px; border-right: 4px solid var(--text-1); }
+.ps-from strong { font-size: 27px; line-height: 1.1; font-weight: 700; }
+.ps-from span { font-size: 16px; color: var(--text-1); }
+.ps-from small { font-size: 15px; color: var(--text-2); }
+.ps-ribbons { min-width: 0; margin-top: 34px; }
+.ps-ribbon { fill: var(--kind); opacity: .78; }
+.ps-to { width: 100%; border-collapse: collapse; }
+.ps-to :is(th,td) { padding: 0 0 0 10px; text-align: left; white-space: nowrap; }
+.ps-to th { height: 34px; font-size: 15px; font-weight: 600; color: var(--text-2); }
+.ps-to td { height: 42px; font-size: 17px; font-weight: 600; }
+.ps-to td:first-child { width: 100%; white-space: normal; line-height: 1.15; }
+.ps-to .rk-r { text-align: right; font-weight: 500; color: var(--text-2); }
+.ps-to .ps-share { font-weight: 700; font-size: 19px; color: var(--text-1); }
+.ps-to .ps-key { display: none; }
+
+/* Habits */
+.ps-habits { margin: 4px 0 0; padding: 0; list-style: none; }
+.ps-habits li { border-bottom: 1px solid var(--hairline); }
+.ps-habits button { display: grid; grid-template-columns: minmax(0,1fr) 64px minmax(0,1.15fr) 84px; gap: 0 14px; align-items: center; width: 100%; min-height: 58px; padding: 6px 10px 6px 12px; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--text-1); font: 600 18px/1.15 var(--font-ui); text-align: left; cursor: pointer; }
+.ps-habits button:hover { background: var(--gold-wash); }
+.ps-habits button[aria-pressed=true] { border-left-color: var(--gold); background: var(--gold-wash); }
+.ps-habits small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--text-2); }
+.ps-arrow { position: relative; height: var(--thick); margin-right: 9px; background: var(--kind); }
+.ps-arrow::after { content: ""; position: absolute; left: 100%; top: 50%; border: solid transparent; border-width: calc(var(--thick) / 2 + 4px) 0 calc(var(--thick) / 2 + 4px) 10px; border-left-color: var(--kind); transform: translateY(-50%); }
+.ps-habit-share { text-align: right; font-size: 22px; font-weight: 700; }
+
+/* Every frame range */
+.ps-columns { position: relative; margin-top: 6px; }
+.ps-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 12px; font-size: 15px; color: var(--text-2); }
+.ps-plot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 0 10px; }
+.ps-plot button { text-align: center; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 4px 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text-1); font: 600 16px/1.3 var(--font-ui); cursor: pointer; }
+.ps-plot button:hover { background: var(--gold-wash); }
+.ps-plot button[aria-pressed=true] { border-bottom-color: var(--gold); background: var(--gold-wash); }
+.ps-stack { display: flex; flex-direction: column-reverse; gap: 2px; width: 100%; max-width: 76px; height: 250px; margin-bottom: 8px; }
+.ps-stack span { display: flex; align-items: center; justify-content: center; flex-basis: 0; min-height: 2px; border-radius: 2px; background: var(--kind); color: #fff; font-size: 15px; font-weight: 700; }
+.ps-stack .is-attack { color: #160a0c; }
+.ps-plot small { font-size: 14px; font-weight: 400; color: var(--text-2); }
+
+/* Bars inside tables */
+.ps-meter { position: relative; display: block; height: 4px; margin-top: 7px; background: rgb(242 232 232 / 9%); }
+.ps-meter i { display: block; height: 100%; border-radius: 0 2px 2px 0; background: var(--gold); }
+.ps-meter u { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; background: var(--text-1); }
+.ps-parts { display: flex; gap: 2px; height: 10px; margin-top: 8px; }
+.ps-parts span { flex-basis: 0; min-width: 2px; border-radius: 2px; background: var(--kind); }
+.rk-ps-table .ps-share { font-weight: 600; font-size: 17px; }
+.rk-ps-table .is-punishable { color: #ff8a9c; }
+.rk-ps-table .ps-button b { display: inline-grid; place-items: center; min-width: 34px; height: 34px; margin-right: 10px; padding: 0 8px; border-radius: 17px; background: var(--text-1); color: #160a0c; font-weight: 700; }
+.rk-ps .rk-ps-breaks td:first-child { white-space: nowrap; }
+.rk-ps .rk-ps-breaks td:first-child small { display: inline; margin-left: 6px; }
+.rk-ps .rk-ps-breaks td { vertical-align: top; }
+.ps-versus { margin: 14px 0 0; font: 600 17px/1.3 var(--font-ui); color: var(--text-1); }
+.ps-used span { display: block; line-height: 1.45; }
+.rk-ps .ps-used small { display: inline; }
+.ps-frames { font-weight: 600; }
+.rk-ps-opponents td[style] { background: rgb(201 138 31 / calc(var(--much) * 42%)); }
+
+.rk-ps-table .ps-used { white-space: nowrap; }
+@container rk (min-width: 840px) {
+  .rk-ps .rk-ps-opponents :is(th,td):not(:first-child) { width: 11%; }
+}
+
+/* Movement */
+.ps-compass { margin-top: 6px; }
+.ps-ring { fill: none; stroke: rgb(242 232 232 / 10%); }
+.ps-self { fill: var(--text-1); }
+.ps-way { fill: var(--kind); }
+.ps-other { stroke: #fff; stroke-width: 2.5; }
+.rk-ps .ps-word { font-size: 16px; paint-order: stroke; stroke: #160a0c; stroke-width: 6px; }
+.ps-figure { font-size: 22px; font-weight: 700; }
+.ps-tickmark { display: inline-block; width: 3px; height: 14px; margin-right: 8px; background: #fff; vertical-align: -2px; }
+
 @container rk (min-width: 840px) {
   .rk-ps { display: grid; grid-template-columns: minmax(0,1fr) 47%; align-items: center; }
   .rk-ps > :last-child { grid-column: 1/-1; }
@@ -390,11 +488,27 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
   .rk-ps .rk-ps-pair { grid-template-columns: minmax(0,1fr); }
 }
 @container rk (max-width: 510px) {
+  .ps-flow { grid-template-columns: 96px minmax(24px,1fr) minmax(0,196px); }
+  .ps-from strong { font-size: 21px; }
+  .ps-from span { font-size: 15px; }
+  .ps-from small { font-size: 14px; }
+  .ps-to :is(th,td) { padding-left: 8px; }
+  .ps-to td { font-size: 16px; }
+  .ps-to .ps-share { font-size: 17px; }
+  .ps-habits button { grid-template-columns: minmax(0,1fr) 38px minmax(0,1.2fr) 76px; gap: 0 9px; padding-inline: 8px 2px; font-size: 16px; }
+  .rk-ps .rk-ps-breaks th { white-space: normal; }
+  .rk-ps .rk-ps-breaks th .ps-key { display: block; margin: 0 0 4px auto; }
+  .rk-ps .rk-ps-breaks td:first-child small { display: block; margin: 4px 0 0; }
+  .ps-plot { gap: 0 3px; }
+  .ps-plot button { padding-inline: 0; font-size: 12px; letter-spacing: -.02em; }
+  .ps-plot small { font-size: 12px; }
+  .ps-plot b { min-height: 2.6em; }
+  .ps-stack { height: 200px; }
+  .ps-stack span { font-size: 11px; }
+  .ps-word { font-size: 14px; }
   .rk-ps .rk-ps-table :is(th,td) { padding: 8px 4px; font-size: 15px; }
   .rk-ps .rk-ps-table .rk-r { padding-left: 8px; }
   .rk-ps .rk-ps-table thead .rk-r { min-width: 66px; font-size: 14px; white-space: normal; }
-  .rk-ps-table td.rk-r b + small { display: block; min-width: 0; }
-  .rk-ps-table td.rk-r b + small:empty { display: none; }
   .rk-ps .rk-ps-table small { font-size: 13px; }
   .rk-ps .rk-ps-opponents :is(th,td), .rk-ps .rk-ps-opponents td button { font-size: 14px; }
   .rk-ps .rk-ps-opponents .rk-r, .rk-ps .rk-ps-opponents thead .rk-r { min-width: 0; padding-left: 3px; }
