@@ -453,6 +453,18 @@ details[open] .frame-top b::before { transform: rotate(90deg); }
 .rk-landing [data-dist-head], .rk-landing [data-feed] .sec-head { margin-top: 32px; }
 .rk-landing .rk-live { gap: 3px 14px; }
 .rk-landing .rk-dot { display: none; }
+.rk-landing .rk-distc { padding-inline: 0; }
+.rk-landing .rk-distc .rk-cap { font: 500 15px/1.35 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.rk-landing .rk-distc .rk-readout > :last-child:empty { display: none; }
+@container rk (max-width: 650px) {
+  .rk-landing .rk-distc .rk-readout { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .rk-landing .rk-distc .rk-v { font-size: 16px; overflow-wrap: anywhere; }
+  .rk-landing .rk-distc .rk-readout .rk-faint { justify-self: start; }
+  .rk-landing .rk-distc :is(.rk-groups, .rk-bars) { column-gap: 2px; }
+  .rk-landing .rk-groups div:not(:last-child) { justify-content: center; }
+  .rk-landing .rk-groups div:not(:last-child) b, .rk-landing .rk-groups div:last-child span { display: none; }
+  .rk-landing .rk-groups b:last-child { text-align: right; }
+}
 @container rk (max-width: 840px) {
   .rk-landing .rk-board .rk-cols { grid-template-columns: 28px minmax(0,1fr) 76px 74px 60px; gap: 8px; }
   .rk-landing .rk-board .rk-cols :is(.rk-reg,.rk-badge) { display: none; }
