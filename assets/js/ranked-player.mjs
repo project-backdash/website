@@ -1306,7 +1306,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=10c36eda74');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=0dcdd5be1b');
     if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache);
   } catch {
     unavailable();

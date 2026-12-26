@@ -127,6 +127,7 @@ function moveBlock(row, state, describe) {
   sum.setAttribute('role', 'status');
   const bar = el('div', 'rk-ps-bar');
   const holder = el('div');
+  const different = el('span', 'sec-note');
   // The situations add up to All; one the character has no use in "Unknown" for has no such button.
   const filters = FILTERS.filter(([id]) => id !== 'unknown' || row.moves.some((move) => move.unknown));
   if (!filters.some(([id]) => id === state.filter)) state.filter = 'all';
@@ -141,6 +142,7 @@ function moveBlock(row, state, describe) {
     const key = state.filter;
     const rows = row.moves.filter((move) => move[key]).sort((a, b) => b[key] - a[key]);
     const uses = total(rows, key);
+    different.textContent = many(rows.length, 'different move');
     sum.textContent = key === 'all' ? '' : many(uses, 'use') + (uses && uses < FEW_MOVES ? ' · Small sample' : '');
     holder.replaceChildren(
       rows.length
@@ -162,7 +164,9 @@ function moveBlock(row, state, describe) {
     moreButton(holder, rows.length, TOP_MOVES, open, draw);
   }
   draw(false);
-  return block('Moves used', many(row.moves.length, 'different move'), bar, holder);
+  const box = block('Moves used', '', bar, holder);
+  box.querySelector('.sec-head').append(different);
+  return box;
 }
 
 function throwBlock(row) {

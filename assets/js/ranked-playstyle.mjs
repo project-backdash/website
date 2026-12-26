@@ -4,7 +4,7 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
 import { select } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=cf55681f79';
+import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=9befa9211d';
 
 // "Since 16 Nov 2026", in the reader's own day; the year stays, since a count goes on past the new one.
 const since = (games) =>

@@ -158,6 +158,11 @@ async function checks(playerPage, parsePlayerRoute) {
   const electric = rows.find((r) => r.cells[0].innerText.includes('EWGF'));
   const regular = rows.find((r) => /\bWGF\b/.test(r.cells[0].innerText));
   assert(regular && electric && regular !== electric, 'EWGF and WGF must be separate');
+  choose('Situation', 'combo');
+  const combos = json.characters.find((c) => c.character === 'devil_jin').moves.filter((m) => m.combo);
+  const caption = find('.rk-ps-moves').closest('section').querySelector('.sec-note');
+  assert(caption.textContent === combos.length + ' different moves', 'Move count must reflect the situation');
+  choose('Situation', 'all');
   for (const key of ['10', '8', '5', '1', '0', '-1', '-5', '-8', '-10']) {
     choose('Frame range', key);
     assert(main.querySelectorAll('.frame-row').length === 1, 'Frame group ' + key);
