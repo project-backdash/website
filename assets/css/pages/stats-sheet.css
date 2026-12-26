@@ -135,7 +135,7 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .roster-row > :first-child { text-align: left; }
 .roster-row small, .result-row .rk-sub { display: block; font-size: 15px; color: var(--text-2); }
 .roster-item, .roster-row.columns { border-bottom: 1px solid var(--hairline); }
-.roster .columns { color: var(--text-2); font-size: 15px; }
+.roster .columns { color: var(--text-2); font-size: 15px; padding: 0 0 10px; align-items: baseline; }
 .roster-item { margin: 0; padding: 0; border-radius: 0; background: transparent; }
 .roster-item > summary { list-style: none; cursor: pointer; }
 .roster-item > summary::-webkit-details-marker { display: none; }
@@ -594,7 +594,9 @@ details[open] .frame-top b::before { transform: rotate(90deg); }
 .rk-player .rk-games .rk-mini > :nth-child(3) { white-space: normal; overflow: visible; }
 @container rk (max-width: 390px) {
   .rk-player .profile-columns .sec-head { margin-bottom: 4px; }
-  .rk-player .roster-row { padding-block: 7px; }
+  .rk-player .roster-row { padding-block: 6px; line-height: 1.25; }
+  .rk-player .roster .columns { padding-block: 0 6px; }
+  .rk-player .profile-columns { gap: 18px; }
   .rk-player .result-row { column-gap: 4px; }
   .rk-player .rk-s-opp .rk-n { overflow-wrap: anywhere; }
   .style-filters:has(> :only-child) { grid-template-columns: minmax(0,1fr); }

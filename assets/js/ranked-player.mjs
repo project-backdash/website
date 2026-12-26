@@ -454,7 +454,7 @@ function overview(ctx, view) {
   const latest = el('section');
   lead.append(roster, latest);
   view.append(lead);
-  roster.append(section('Characters'), characterTable(ctx));
+  roster.append(characterTable(ctx));
   if (ctx.hasSets) {
     const sets = profile.recentSets.slice(0, 10);
     const all = link('All sets', `${ctx.path}/sets`);
@@ -1042,10 +1042,15 @@ function wonSet(ctx, row) {
 
 function characterTable(ctx) {
   const { profile, table } = ctx;
-  if (!profile.characters.length) return empty('No characters yet.');
+  const title = el('h2', 'rk-h', 'Characters');
   const list = el('div', 'roster');
+  if (!profile.characters.length) {
+    list.append(title, empty('No characters yet.'));
+    return list;
+  }
   const head = el('div', 'roster-row columns');
-  for (const label of ['Character', 'MMR', 'W–L', 'Win']) head.append(el('span', '', label));
+  head.append(title);
+  for (const label of ['MMR', 'W–L', 'Win']) head.append(el('span', '', label));
   list.append(head);
   for (const row of profile.characters) {
     const setRec = setRecord(row, ctx.own.board);
