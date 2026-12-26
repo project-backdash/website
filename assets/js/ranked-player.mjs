@@ -52,7 +52,7 @@ import {
 } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=cf2ec38cc8';
-import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=7039cdbacd';
+import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=bd380d0c0a';
 import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=080edfcad5';
 
@@ -120,7 +120,7 @@ export function playerPage(main, route, base) {
       ctx.path = playerPath(profile.player);
       ctx.hasSets = Array.isArray(profile.recentSets);
       for (const set of profile.recentSets ?? []) ctx.setsByDate.set(set.date, set);
-      loadPlaystyle();
+      ctx.playstyleLoaded = loadPlaystyle();
       draw();
     } catch (error) {
       const search = link('Search players', `/stats/players/?q=${encodeURIComponent(route.player.name)}`);
@@ -165,7 +165,8 @@ export function playerPage(main, route, base) {
   const tabs = el('nav', 'tabs');
   tabs.setAttribute('aria-label', 'Player');
   function draw() {
-    root.replaceChildren(hero(ctx), tabs, view);
+    // The Playstyle tab shows the player more than a visitor.
+    root.replaceChildren(hero(ctx, () => ctx.route.view === 'playstyle' && drawView()), tabs, view);
     drawTabs();
     drawView();
   }
@@ -288,7 +289,7 @@ function ratingRows(ctx, character) {
   return ctx.cache.get(key);
 }
 
-function hero(ctx) {
+function hero(ctx, claimed) {
   const { profile, table, own } = ctx;
   const player = profile.player;
   const rating = profile.rating;
@@ -330,6 +331,7 @@ function hero(ctx) {
   mine.addEventListener('click', () => {
     setMe(isMe(player) ? null : player);
     mine.setAttribute('aria-pressed', String(isMe(player)));
+    claimed();
   });
   // The player card shows a placed character's badge and MMR, or a character's placement sets while none is placed.
   if (profile.characters.some((row) => isPlaced(row) || isPlacing(row))) {
@@ -473,7 +475,20 @@ function overview(ctx, view) {
   const roster = el('section');
   const latest = el('section');
   lead.append(roster, latest);
-  view.append(lead);
+  // How they play, for a player whose playstyle is counted: its place is kept while the file loads.
+  const style = el('div', ctx.playstyle === null ? '' : 'ps-strip-place');
+  view.append(style, lead);
+  ctx.playstyleLoaded
+    .then(async () => {
+      if (!ctx.playstyle || ctx.playstyle instanceof Error) return null;
+      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs');
+      return playstyleStrip(ctx.playstyle, `${ctx.path}/playstyle`);
+    })
+    .catch(() => null)
+    .then((strip) => {
+      style.className = '';
+      if (strip) style.append(strip);
+    });
   roster.append(characterTable(ctx));
   season(ctx).then((sets) => roster.replaceChildren(characterTable(ctx, sets)));
   if (ctx.hasSets) {
@@ -1225,9 +1240,21 @@ function setRow(ctx, set) {
   detail.append(el('span', 'rk-faint', `${dayLabel(set.date)}, ${clock(set.date)}`));
   const page = setPath(mine.player, set.id);
   if (page) detail.append(link('Set page', page));
+  const sheet = matchupSheet(mine, other);
+  if (sheet) {
+    sheet.dataset.inPage = '';
+    detail.append(sheet);
+  }
   const them = playerPath(other.player);
   if (them) detail.append(link(`${other.player.name}'s page`, them));
   return [row, detail];
+}
+
+// From a set to how the player plays that matchup, for a player whose playstyle is counted.
+function matchupSheet(mine, other) {
+  const home = playerPath(mine.player);
+  if (!home || !playstyleAddress({ player: mine.player })) return null;
+  return link(`How ${mine.player.name} plays ${characterName(mine.character)} vs ${characterName(other.character)}`, `${home}/playstyle?character=${mine.character}&opponent=${other.character}`);
 }
 
 // A compact set line keeps both characters beside the score, even with the art off.
@@ -1399,8 +1426,27 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=32fd3b2c53');
-    if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache);
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=b5bd56c679');
+    // The ranked games against each character, and the player most of them were against, from the season's sets.
+    const record = async (character) => {
+      const [rows, sets] = await Promise.all([matchupRows(ctx), season(ctx)]);
+      const met = new Map();
+      for (const set of sets ?? []) {
+        const [mine, other] = set.players;
+        if (mine.character !== character) continue;
+        const rivals = met.get(other.character) ?? met.set(other.character, new Map()).get(other.character);
+        const rival = rivals.get(rivalKey(set)) ?? { name: other.player.name, games: 0 };
+        rival.games += (mine.score ?? 0) + (other.score ?? 0);
+        rivals.set(rivalKey(set), rival);
+      }
+      const most = (id) => [...(met.get(id)?.values() ?? [])].sort((a, b) => b.games - a.games)[0] ?? null;
+      return byOpponent(rows, character).map((row) => ({ ...row, rival: most(row.character) }));
+    };
+    const standing = (character) => {
+      const own = ctx.profile.characters.find((each) => each.character === character);
+      return own && placed(own) ? `${own.rank}, ${fmt(own.mmr)} MMR` : '';
+    };
+    if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache, record, standing, () => isMe(ctx.profile.player));
   } catch {
     unavailable();
   }
@@ -1605,6 +1651,8 @@ function setPage(ctx) {
       }
       const back = el('p', 'rk-foot');
       const home = playerPath(sides[0].player);
+      const sheet = matchupSheet(...sides);
+      if (sheet) back.append(sheet, ' · ');
       if (home) back.append(link(`${sides[0].player.name}'s page`, home), ' · ');
       back.append(link('The board', '/ranked/'));
       root.replaceChildren(head, panel, back);

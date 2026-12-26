@@ -187,7 +187,18 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(current.isConnected && current.innerText.includes('Nina Williams'), 'Stale sets replaced the selected character');
 
   find('a[href$="/playstyle"]').click();
+  await ready('.ps-read');
+  const tab = (name) => [...main.querySelectorAll('.style-tabs button')].find((b) => b.innerText === name);
+  assert(main.innerText.includes('Already works') && !main.innerText.includes('Practise next'), 'What to practise is for the player');
+  const claim = [...main.querySelectorAll('.rk-btn')].find((b) => b.innerText === 'This is me');
+  claim.click();
+  await ready('.ps-read');
+  assert(main.innerText.includes('Practise next'), 'The player sees what to practise');
+  claim.click();
+  await ready('.ps-read');
+  tab('Offense').click();
   await ready('.rk-ps-moves');
+  find('.rk-ps-moves + .rk-ps-more').click();
   const rows = [...main.querySelectorAll('.rk-ps-moves tbody tr')];
   const electric = rows.find((r) => r.cells[0].innerText.includes('EWGF'));
   const regular = rows.find((r) => /\bWGF\b/.test(r.cells[0].innerText));
@@ -208,7 +219,7 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(jab(rest).chances + jab(bryan).chances === jab(checked).chances, 'A blocked move against the others');
 
   assert(find('select[aria-label="Situation"]').value === 'neutral', 'Neutral first');
-  assert(rows[0].cells.length === 4 && /^[+−]?\d+$/.test(rows[0].cells[1].innerText), 'Frames on block');
+  assert(rows[0].cells.length === 4 && /^i\d+$/.test(rows[0].cells[1].innerText) && /^[+−]?\d+$/.test(rows[0].cells[2].innerText), 'Speed and frames on block');
   await choose('Situation', 'combo');
   const combos = style.moves.filter((m) => m.combo);
   const uses = combos.reduce((sum, move) => sum + move.combo, 0);
@@ -223,9 +234,7 @@ async function checks(playerPage, parsePlayerRoute) {
   }
   await choose('Situation', 'neutral');
   await ready('.ps-move');
-  const habit = find('.ps-habits button');
-  habit.click();
-  assert(habit.getAttribute('aria-pressed') === 'true' && next()[0][0], 'A flowchart opens');
+  await choose('Blocked', '~f+1~');
   assert(find('.ps-move.is-on'), 'Its move is marked on the frame line');
   await choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
@@ -236,7 +245,7 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(backdashed[1] === said(bryan.afterBlocked[step]) && backdashed[2] === said(rest.afterBlocked[step]),
     'Backdashes against the opponent and the others');
   for (const [title, name] of [['Defense', 'breaks'], ['Movement', 'movement']]) {
-    [...main.querySelectorAll('.style-tabs button')].find((b) => b.innerText === title).click();
+    tab(title).click();
     if (name === 'breaks') {
       const heads = find('.rk-ps-breaks thead').innerText;
       for (const result of ['Broke', 'Too late', 'Wrong button', 'No press']) assert(heads.includes(result), 'Throw breaks: ' + result);
@@ -252,7 +261,8 @@ async function checks(playerPage, parsePlayerRoute) {
   await ready('.rk-ps-movement');
   assert(find('.style-answer').innerText.includes('Devil Jin vs Bryan Fury'), 'The address brings the choice back');
   open('/playstyle?character=nobody&opponent=x&view=y&blocked=3');
-  await ready('.rk-ps-moves');
+  await ready('.ps-read');
+  tab('Offense').click();
   // Two quick changes: the last one stands.
   const picker = find('select[aria-label="Character"]');
   for (const id of ['nina_williams', 'heihachi_mishima']) {

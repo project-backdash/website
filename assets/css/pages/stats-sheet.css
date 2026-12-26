@@ -514,6 +514,193 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
   .rk-ps .rk-ps-opponents .rk-r, .rk-ps .rk-ps-opponents thead .rk-r { min-width: 0; padding-left: 3px; }
 }
 
+/* Playstyle, second pass. Goes after the Playstyle block of stats-sheet.css: a new rule replaces the one it repeats. */
+
+/* One meaning for each colour: red is only ever the player being hit, or a chance let go. Throws move to cream so that
+   red is free, and the guard purple is light enough to tell from the blue without seeing red or green well. */
+.rk-ps { --throw: #e8d9c5; --guard: #bda9f2; --hit: #e5503f; }
+.rk-ps .is-hit { --kind: var(--hit); }
+.ps-stack :is(.is-throw, .is-guard) { color: #160a0c; }
+.ps-meter.is-hit i { background: var(--hit); }
+.ps-note { margin: 12px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+
+/* Summary: four lines, each with its proof under it */
+.ps-read { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 40px 6%; margin-top: 34px; }
+.rk-ps .ps-said { display: flex; flex-direction: column; margin: 0; }
+.rk-player .ps-said .sec-head { margin-bottom: 2px; }
+.rk-player .ps-said h2.label-tab { font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
+.ps-said > p { margin: 0; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+.rk-ps .sec-head button.more-link { padding: 0; border: 0; background: none; font: 600 16px/1.4 var(--font-ui); cursor: pointer; }
+.ps-proof { margin-top: 16px; }
+.ps-proof .ps-note { margin-top: 10px; }
+.ps-proof .ps-legend { margin: 12px 0 0; }
+.ps-proof .ps-legend b { color: var(--text-1); font-size: 17px; }
+.ps-proof .ps-parts { height: 26px; margin: 4px 0 0; }
+
+.ps-five { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); align-items: end; gap: 0 6px; max-width: 480px; margin: 0; padding: 0; list-style: none; }
+.ps-five li { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.ps-five b { display: grid; place-items: center; width: calc(var(--size) * 84px); aspect-ratio: 1; border-radius: 50%; background: #5c4b4e; color: #fff; font-size: 16px; }
+.ps-five b.is-plus { background: #c98a1f; color: #160a0c; }
+.ps-five span { font-size: 16px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+
+.ps-rows { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.ps-rows li { display: grid; grid-template-columns: 146px minmax(0,1fr) 82px; gap: 14px; align-items: center; font-size: 16px; }
+.ps-rows b { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
+.ps-rows .ps-meter { height: 18px; margin: 0; border-radius: 2px; }
+.ps-rows .ps-meter i { border-radius: 2px; background: var(--attack); }
+
+/* Left and right as one bar, with a mark at the middle */
+.ps-side { position: relative; display: block; height: 14px; border-radius: 2px; background: var(--step); }
+.ps-side i { display: block; height: 100%; border-right: 2px solid var(--bg); border-radius: 2px 0 0 2px; background: #1f587d; }
+.ps-side u { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 1px; background: var(--text-2); }
+
+.ps-advice { margin: 0; padding: 0; list-style: none; }
+.ps-advice li { display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 0 14px; padding: 14px 0; border-top: 1px solid var(--hairline); }
+.ps-advice li:first-child { padding-top: 2px; border-top: 0; }
+.rk-player .rk-ps-pair .sec-head { min-height: 30px; }
+.ps-count b { display: block; font-size: 30px; line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ps-count small { display: block; margin-top: 3px; color: var(--text-2); font-size: 14px; }
+.ps-advice p { margin: 4px 0 0; color: var(--text-2); font-size: 16px; line-height: 1.45; }
+.ps-advice p + p { color: var(--text-1); }
+.ps-title { min-height: 30px; padding: 0; border: 0; background: none; color: var(--text-1); font: 700 19px/1.3 var(--font-ui); text-align: left; text-decoration: underline; text-decoration-color: rgb(233 238 237 / 35%); text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
+.ps-title:hover { color: var(--gold); text-decoration-color: currentColor; }
+
+.rk-ps .rk-ps-read td:last-child, .rk-ps .rk-ps-read th:last-child { width: 58%; padding-left: 36px; text-align: left; white-space: normal; }
+.rk-ps .rk-ps-read td:first-child { white-space: nowrap; }
+.rk-ps-read td button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-1); font: 600 17px/1.3 var(--font-ui); text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
+.rk-ps-read td button:hover { color: var(--gold); }
+.rk-ps .rk-ps-read .rk-r small { display: block; max-width: 230px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+.ps-change { display: inline-block; margin-right: 26px; line-height: 1.6; }
+.rk-ps .ps-change small { display: inline; font-size: 15px; }
+.ps-unit { display: none; }
+
+/* The map: a circle fills with red as far as its blocks got hit back */
+.ps-map-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
+.ps-map-top .ps-legend { margin: 0 0 10px; }
+.ps-map-top .ps-legend[hidden] { display: none; }
+.ps-hit { fill: var(--hit); }
+.rk-ps .ps-move circle.ps-rim { fill: none; pointer-events: none; }
+.rk-ps .ps-move.is-on circle:not(.ps-rim) { stroke: none; }
+.rk-ps .ps-move.is-on .ps-rim { stroke: #fff; stroke-width: 3; }
+.rk-ps .ps-move:not(.is-plus) text { paint-order: stroke; stroke: rgb(22 10 12 / 45%); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Pressing on, by the frames a blocked move leaves: gold leaves the turn, as on the map */
+.ps-zone-turn { fill: rgb(244 182 63 / 5%); }
+.ps-twin { stroke: var(--text-1); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.ps-turns .ps-move circle { stroke: var(--bg); stroke-width: 1.5; }
+.rk-ps svg .ps-move .ps-beside, .rk-ps svg .ps-move.is-plus .ps-beside { fill: var(--text-1); paint-order: stroke; font-size: 14px; font-weight: 600; stroke: var(--bg); stroke-width: 4px; }
+.ps-finds { margin: 14px 0 0; padding: 0; list-style: none; }
+.ps-finds li { margin: 0; padding: 9px 0; border-top: 1px solid var(--hairline); font-size: 17px; line-height: 1.45; }
+.ps-finds button { min-height: 32px; margin-left: 6px; padding: 0; border: 0; background: none; color: var(--gold); font: 600 16px/1.4 var(--font-ui); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
+
+/* Two blocked moves side by side: the bar is the first, the mark on it the second */
+.ps-picks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+.ps-picks > div:empty { display: none; }
+.rk-ps section .ps-picks .sheet-select { display: grid; gap: 4px; margin: 0; }
+.rk-ps section .ps-picks .sheet-select select { width: 100%; max-width: none; }
+.rk-ps-beside .ps-meter { height: 7px; }
+.rk-ps-beside .ps-meter i { background: var(--kind); }
+.rk-ps-beside .ps-meter u { height: 15px; }
+.rk-ps .rk-ps-beside thead .ps-key { background: var(--text-2); }
+.rk-ps .rk-ps-beside .rk-r small, .rk-ps .rk-ps-moves .rk-r small { display: block; }
+/* The table keeps its own height: stretched to the ribbons beside it, both would grow without end. */
+.ps-to { align-self: start; }
+.ps-ribbons svg { display: block; }
+.ps-to td small { display: block; font-size: 14px; font-weight: 400; color: var(--text-2); }
+
+/* How attacks and steps ended */
+.rk-ps { --missed: #463539; }
+.rk-ps .is-missed { --kind: var(--missed); }
+/* The numbers sit beside the name, so the bar has the whole width under them. */
+.rk-ps .rk-ps-ends, .rk-ps-ends :is(thead, tbody) { display: block; }
+.rk-ps-ends tr { display: grid; grid-template-columns: minmax(0,1fr) 150px 96px; align-items: end; height: auto; border-bottom: 1px solid var(--hairline); }
+.rk-ps .rk-ps-ends :is(th,td) { width: auto; height: auto; border: 0; }
+.rk-ps .rk-ps-ends tbody tr { align-items: start; }
+.rk-ps .rk-ps-ends .rk-r { justify-self: end; width: auto; min-width: 0; text-align: right; }
+.rk-ps .rk-ps-ends tbody td { grid-row: 1; padding-block: 11px; }
+.rk-ps .rk-ps-ends tbody td:first-child { grid-column: 1/-1; padding-right: 0; }
+.rk-ps .rk-ps-ends tbody td:nth-child(2) { grid-column: 2; }
+.rk-ps .rk-ps-ends tbody td:nth-child(3) { grid-column: 3; }
+.rk-ps-ends .ps-parts { height: 24px; margin-top: 7px; }
+.rk-ps-ends .ps-parts span { overflow: hidden; color: #fff; font: 600 14px/24px var(--font-ui); text-align: center; }
+.rk-ps-ends .ps-parts :is(.is-attack, .is-throw, .is-guard) { color: #160a0c; }
+
+/* The character leads the tab, above everything said about it */
+.rk-player .style-answer h2.rk-h { font-size: 34px; line-height: 1.15; letter-spacing: -.01em; }
+.rk-player .style-answer { display: block; }
+.style-sample { margin-top: 2px; }
+
+/* Frame advantage: how often each column came up, and the rare ones faded */
+.ps-plot .ps-meter { width: 100%; max-width: 76px; height: 5px; margin: 7px 0 5px; }
+.ps-plot .ps-meter i { background: var(--text-2); }
+.ps-plot .is-few .ps-stack { opacity: .35; }
+.ps-plot .is-few b { color: var(--text-2); }
+
+.ps-way-cell { display: grid; grid-template-columns: minmax(60px,1fr) 76px; gap: 12px; align-items: center; }
+.ps-way-cell b { text-align: right; }
+.rk-ps .rk-ps-opponents :is(td,th):nth-child(3) { width: 40%; padding-left: 28px; }
+.rk-ps .rk-ps-opponents :is(td,th):last-child { padding-right: 8px; }
+@container rk (min-width: 511px) { .rk-ps .rk-ps-breaks .rk-r { padding-left: 10px; } }
+.rk-ps-chains .ps-meter { width: 100%; min-width: 60px; }
+.rk-ps .rk-ps-chains .rk-r { width: 38%; }
+
+/* The strip on the Overview */
+/* Its place is kept while the file loads, so nothing below it moves. */
+.ps-strip-place { min-height: 178px; }
+.ps-strip { margin-bottom: 38px; }
+.ps-strip li { margin: 0; }
+.ps-strip ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 18px 32px; margin: 0; padding: 0; list-style: none; }
+.ps-strip li a { color: var(--text-1); font-size: 20px; font-weight: 700; line-height: 1.25; text-decoration-thickness: 1px; text-decoration-color: rgb(233 238 237 / 35%); text-underline-offset: 4px; }
+.ps-strip li a:hover { color: var(--gold); }
+.ps-strip p { margin: 4px 0 0; color: var(--text-2); font-size: 16px; line-height: 1.45; }
+
+@container rk (max-width: 880px) {
+  .ps-read { grid-template-columns: minmax(0,1fr); gap: 34px; }
+}
+@container rk (max-width: 640px) {
+  .rk-player .ps-said h2.label-tab { font-size: 26px; }
+  .ps-five b { width: calc(var(--size) * 64px); font-size: 15px; }
+  .ps-five span { font-size: 14px; }
+  .ps-rows li { grid-template-columns: 124px minmax(0,1fr) 76px; gap: 10px; font-size: 15px; }
+  .ps-rows b { font-size: 16px; }
+  .ps-advice li { grid-template-columns: 76px minmax(0,1fr); gap: 0 10px; }
+  .ps-count b { font-size: 26px; }
+  /* Each opponent as two lines: the name and the numbers, then what changes. */
+  .rk-ps-read thead { display: none; }
+  .rk-ps-read tr { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+  .rk-ps .rk-ps-read td { width: auto; height: auto; padding: 0 0 0 12px; border: 0; }
+  .rk-ps .rk-ps-read td:first-child { padding-left: 0; }
+  .ps-unit { display: inline; }
+  .rk-ps-read .is-none, .rk-ps .rk-ps-read .rk-r small { display: none; }
+  .rk-ps .rk-ps-read td:last-child { grid-column: 1/-1; width: auto; padding: 0; }
+  .ps-change { display: block; margin: 0; }
+  .rk-ps .rk-ps-opponents :is(td,th):is(:nth-child(2), :nth-child(4)) { display: none; }
+  .rk-ps .rk-ps-opponents :is(td,th):nth-child(3) { width: 34%; padding-left: 8px; }
+  .ps-strip-place { min-height: 158px; }
+  .ps-strip { margin-bottom: 30px; }
+  .ps-strip ul { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 16px; }
+  .ps-strip li a { font-size: 18px; }
+  .ps-strip p { display: none; }
+  .ps-way-cell { grid-template-columns: minmax(0,1fr); gap: 5px; }
+  .rk-player .style-answer h2.rk-h { font-size: 28px; }
+  .ps-to td small { font-size: 13px; }
+  .rk-ps-ends tr { grid-template-columns: minmax(0,1fr) 104px 80px; }
+  .rk-ps .rk-ps-ends thead small { white-space: normal; }
+  .ps-finds li { font-size: 16px; }
+  .ps-way-cell b { font-size: 14px; }
+}
+@container rk (max-width: 330px) {
+  .ps-flow { grid-template-columns: 72px 18px minmax(0,1fr); }
+  .rk-ps .rk-ps-table:is(.rk-ps-breaks, .rk-ps-movement) :is(th,td).rk-r { min-width: 0; padding-left: 4px; font-size: 13px; }
+  .rk-ps-table .ps-button b { margin-right: 4px; }
+  .rk-ps .rk-ps-table.rk-ps-movement thead th { font-size: 12px; overflow-wrap: anywhere; }
+}
+
+/* Alone in its row, the advice goes in two columns. */
+@media (min-width: 900px) {
+  .rk-ps > div > section > .rk-panel > .ps-advice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; }
+}
+
 /* Leaderboard and stats page headings */
 :is(.rk-landing, .ranked-stats) .page-hero { margin: 0 0 18px; }
 :is(.rk-landing, .ranked-stats) .page-hero .hero-title {

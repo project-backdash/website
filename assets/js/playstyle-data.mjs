@@ -25,6 +25,10 @@ export const ACTIONS = [
   'hit',
   'other',
 ];
+// How an attack ended, which is always one of these. Interrupted is being hit or thrown before the attack came out.
+export const ENDS = ['counter', 'hit', 'traded', 'blocked', 'missed', 'interrupted'];
+// And how many landed before the opponent could guard.
+const RESULTS = [...ENDS, 'punish'];
 const MAX_BYTES = 1 << 20;
 
 // The players whose games have been counted, each with a file under /assets/playstyle/. A player is told apart by the
@@ -84,6 +88,12 @@ function games(value, what) {
 }
 const frames = (value, what) => (Number.isSafeInteger(value) && Math.abs(value) < 100 ? value : bad(what));
 const sum = (row, keys) => keys.reduce((total, key) => total + row[key], 0);
+// Counts written as a plain list, in the order of `keys`; null where the file has none.
+function listed(value, keys, what) {
+  if (value === undefined) return null;
+  if (list(value, keys.length, what).length !== keys.length) bad(what);
+  return Object.fromEntries(keys.map((key, at) => [key, count(value[at], `${what}.${key}`)]));
+}
 
 function character(row, at) {
   const what = `characters[${at}]`;
@@ -96,6 +106,8 @@ function character(row, at) {
       name: optional(move.name, `${where}.name`),
       // The player's own frames after the move is blocked; null where too few games showed it.
       onBlock: move.onBlock === undefined ? null : frames(move.onBlock, `${where}.onBlock`),
+      // The frames until its first hit; null for the later part of a string.
+      startup: move.startup === undefined ? null : frames(move.startup, `${where}.startup`),
       // A situation without uses is left out of the file.
       ...used(
         SITUATIONS.map((key) => move[key] ?? 0),
@@ -216,12 +228,16 @@ function byMove(value, what) {
     object(row, where);
     const did = Object.fromEntries(ACTIONS.map((key) => [key, count(row[key] ?? 0, `${where}.${key}`)]));
     const attacks = list(row.attacks ?? [], 200, `${where}.attacks`).map((each) => {
-      const [command, uses] = list(each, 2, `${where}.attacks`);
-      return { command, uses };
+      const [command, uses, results, open] = list(each, 4, `${where}.attacks`);
+      return { command, uses, results, open };
     });
     return {
       command: text(row.command, `${where}.command`),
       name: optional(row.name, `${where}.name`),
+      // The frames the blocked move leaves whoever used it with; null where the file does not say.
+      onBlock: row.onBlock === undefined ? null : frames(row.onBlock, `${where}.onBlock`),
+      // It pushes too far away to be punished, whatever its frames.
+      outOfReach: row.outOfReach === true,
       ...did,
       chances: sum(did, ACTIONS) || bad(where),
       attacks: top(attacks, did.attack, `${where}.attacks`, 200),
@@ -232,10 +248,14 @@ function byMove(value, what) {
 
 // The most used of something, which are never more than all its uses.
 function top(value, all, what, most = 3) {
-  const read = list(value, most, what).map((item, at) => ({
-    command: text(object(item, `${what}[${at}]`).command, `${what}[${at}].command`),
-    uses: count(item.uses, `${what}[${at}].uses`),
-  }));
+  const read = list(value, most, what).map((item, at) => {
+    const uses = count(object(item, `${what}[${at}]`).uses, `${what}[${at}].uses`);
+    const results = listed(item.results, RESULTS, `${what}[${at}].results`);
+    if (results && (sum(results, ENDS) > uses || results.punish > uses)) bad(`${what}[${at}].results`);
+    // The slowest attack that would usually have hit first; null where the file does not say.
+    const open = item.open === undefined ? null : frames(item.open, `${what}[${at}].open`);
+    return { command: text(item.command, `${what}[${at}].command`), uses, results, open };
+  });
   return read.reduce((total, { uses }) => total + uses, 0) > all ? bad(what) : read;
 }
 
@@ -277,11 +297,20 @@ export function without(all, other) {
     const found = new Map(taken.map((item) => [by(item), item]));
     return from.map((item) => ({ ...item, ...less(item, found.get(by(item)), keys) })).filter((item) => item[keys[0]]);
   };
+  const attacksLess = (from, taken) => {
+    const found = new Map(taken.map((item) => [item.command, item]));
+    return from
+      .map((item) => {
+        const { uses = 0, results = null } = found.get(item.command) ?? {};
+        return { ...item, uses: item.uses - uses, results: item.results && less(item.results, results, RESULTS) };
+      })
+      .filter(({ uses }) => uses);
+  };
   const after = (key) =>
     all[key] &&
     all[key].map((step, at) => {
       const taken = other[key]?.[at];
-      const attacks = listLess(step.attacks, taken?.attacks ?? [], ['uses'], (item) => item.command);
+      const attacks = attacksLess(step.attacks, taken?.attacks ?? []);
       return { frames: step.frames, ...less(step, taken, [...ACTIONS, 'chances']), attacks };
     });
   const { movement: moved, blockPunishes: punishes } = all;
@@ -310,7 +339,7 @@ export function without(all, other) {
     afterBlocked: after('afterBlocked'),
     movesOnBlock: all.movesOnBlock.flatMap((move) => {
       const taken = other.movesOnBlock.find((each) => named(each) === named(move));
-      const attacks = listLess(move.attacks, taken?.attacks ?? [], ['uses'], (item) => item.command);
+      const attacks = attacksLess(move.attacks, taken?.attacks ?? []);
       const rest = { ...move, ...less(move, taken, [...ACTIONS, 'chances']), attacks };
       return rest.chances ? [rest] : [];
     }),
