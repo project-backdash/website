@@ -49,11 +49,11 @@ import {
   searchForm,
   boardRow,
   tiered,
-} from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+} from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=de2dd33f93';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=080edfcad5';
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -338,7 +338,7 @@ function hero(ctx) {
     share.append(shareText);
     share.setAttribute('aria-haspopup', 'dialog');
     share.addEventListener('click', () =>
-      import('/assets/js/ranked-share.mjs?v=762c69b969').then(
+      import('/assets/js/ranked-share.mjs?v=ff6768fef2').then(
         ({ openShare }) => openShare(ctx, { ratingRows, matchupRows }, share),
         () => {
           shareText.textContent = 'Share failed';
@@ -1331,7 +1331,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=da20aa27da');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=a9f8b764c3');
     if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache);
   } catch {
     unavailable();

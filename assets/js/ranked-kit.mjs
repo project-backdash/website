@@ -4,7 +4,7 @@
 // player terms, portraits (or chips) and plates, the rank table, the "This is me" choice, set rows and the player
 // search.
 import { CHARACTERS, characterName, playerPath, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { el } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=f770214337';
 
 export { el };

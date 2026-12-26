@@ -15,7 +15,7 @@ if (form && !document.querySelector('[data-own-search]')) {
   };
   let ready = null;
   const start = () =>
-    (ready ??= import('/assets/js/ranked-kit.mjs?v=7d3bca512b').then(({ playerSearch }) => {
+    (ready ??= import('/assets/js/ranked-kit.mjs?v=8e54eff214').then(({ playerSearch }) => {
       playerSearch(form, { base: form.dataset.barSearch, slash: false });
       // Whatever was typed while the code loaded is searched now.
       if (input.value.trim()) input.dispatchEvent(new Event('input'));

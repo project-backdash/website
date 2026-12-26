@@ -91,7 +91,9 @@ export function select(label, values, selected, onChange) {
     control.append(option);
   }
   control.value = selected;
-  control.addEventListener('change', () => onChange(control.value));
+  // The browser takes the open list away only after this event, and what a choice redraws can include this very control:
+  // the redraw waits until the page has been shown once with the list closed.
+  control.addEventListener('change', () => requestAnimationFrame(() => setTimeout(() => onChange(control.value))));
   wrapper.append(control);
   return wrapper;
 }

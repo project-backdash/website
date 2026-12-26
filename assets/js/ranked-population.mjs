@@ -1,9 +1,9 @@
 // <!-- check-allow: ranked -->
 import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { REGIONS } from '/assets/js/ranked-filters.mjs?v=9d2feca89b';
-import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=acaf811ffd';
-import { plate, tiered } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+import { REGIONS } from '/assets/js/ranked-filters.mjs?v=18a2386a5b';
+import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=545347aa81';
+import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=3a06c69d08';
+import { plate, tiered } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 
 export function populationView(app) {
   let character = app.params.get('character') || '',

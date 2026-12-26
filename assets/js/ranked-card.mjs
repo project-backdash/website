@@ -23,7 +23,7 @@ import {
   shortDate,
   seasonLabel,
   setScore,
-} from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+} from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 
 export const FORMATS = [
   { id: 'post', name: 'Post', ratio: '4:5', width: 1080, height: 1350 },

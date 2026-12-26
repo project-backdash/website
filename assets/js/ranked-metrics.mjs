@@ -1,5 +1,5 @@
 // <!-- check-allow: ranked -->
-import { el } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { el } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { tierOf } from '/assets/js/ranked-art.mjs?v=f770214337';
 
 export function summaryFacts(entries) {

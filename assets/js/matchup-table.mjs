@@ -1,5 +1,5 @@
 // <!-- check-allow: ranked -->
-import { el, number, percent } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { el, number, percent } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 
 export const FEW_GAMES = 10;

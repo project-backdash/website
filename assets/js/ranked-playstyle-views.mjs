@@ -2,8 +2,8 @@
 // The Playstyle tab's three views, Offense, Defense and Movement, for one character against everyone or against one
 // opponent's character. Every value is set as text, never as markup.
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { select } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
+import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { ACTIONS, BREAKS } from '/assets/js/playstyle-data.mjs?v=de2dd33f93';
 
 const FILTERS = [

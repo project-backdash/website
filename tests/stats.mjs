@@ -75,11 +75,16 @@ async function checks(playerPage, parsePlayerRoute) {
     observer.observe(main, { childList: true, subtree: true });
     check();
   });
-  const choose = (field, value) => {
+  // Headless Chrome paints no frames on virtual time.
+  window.requestAnimationFrame = (paint) => setTimeout(paint, 16);
+  const choose = async (field, value) => {
     const input = find('select[aria-label="' + field + '"]');
     input.value = value;
     assert(input.value === value, field + ' missing ' + value);
+    const before = main.innerHTML;
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    assert(input.isConnected && main.innerHTML === before, field + ' redrew while its list was still open');
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
   };
   const sample = await (await fetch('/assets/playstyle/deesam.json')).text();
   const json = JSON.parse(sample);
@@ -158,8 +163,8 @@ async function checks(playerPage, parsePlayerRoute) {
 
   find('a[href$="/sets"]').click();
   await ready('.player-list select');
-  choose('Character', 'devil_jin');
-  choose('Character', 'nina_williams');
+  await choose('Character', 'devil_jin');
+  await choose('Character', 'nina_williams');
   const current = await ready('.set-line');
   pending.resolve(response({ ...empty, rows: [gameSet('devil_jin')] }));
   // Run the pending network microtasks before inspecting which character won the race.
@@ -176,23 +181,23 @@ async function checks(playerPage, parsePlayerRoute) {
   const electric = rows.find((r) => r.cells[0].innerText.includes('EWGF'));
   const regular = rows.find((r) => /\bWGF\b/.test(r.cells[0].innerText));
   assert(regular && electric && regular !== electric, 'EWGF and WGF must be separate');
-  choose('Situation', 'combo');
+  await choose('Situation', 'combo');
   const combos = json.characters.find((c) => c.character === 'devil_jin').moves.filter((m) => m.combo);
   const caption = find('.rk-ps-moves').closest('section').querySelector('.sec-note');
   assert(caption.textContent === combos.length + ' different moves', 'Move count must reflect the situation');
-  choose('Situation', 'all');
+  await choose('Situation', 'all');
   for (const key of ['10', '8', '5', '1', '0', '-1', '-5', '-8', '-10']) {
-    choose('Frame range', key);
+    await choose('Frame range', key);
     assert(main.querySelectorAll('.frame-row').length === 1, 'Frame group ' + key);
   }
-  choose('Opponent', 'bryan_fury');
+  await choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
   const count = find('.frame-top:is(summary) > :last-child').textContent.split(' ')[0].trim();
   assert(find('.frame-list').closest('section').querySelector('.sec-note').innerText.startsWith(count + ' '),
     'Frame total must reflect the selected range');
-  choose('Character', 'kazuya_mishima');
+  await choose('Character', 'kazuya_mishima');
   assert(find('.style-answer').innerText.includes('Small sample'), 'Few counted games');
-  choose('Character', 'mokujin');
+  await choose('Character', 'mokujin');
   assert(!find('.rk-ps-moves') && /0 of 14 games counted/.test(main.innerText), 'No counted games');
   find('.counted-list button').click();
   assert(find('.rk-ps-moves'), 'Return to a counted character');

@@ -29,9 +29,9 @@ import {
   isRankId,
   bar,
   tiered,
-} from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+} from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { nameInto } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { artOn } from '/assets/js/ranked-art.mjs?v=f770214337';
 
 const root = document.querySelector('[data-board]');

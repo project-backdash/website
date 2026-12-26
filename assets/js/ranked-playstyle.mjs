@@ -2,9 +2,9 @@
 // The Playstyle tab of a player's page: a character and the opponents' characters to narrow it to, and what was
 // counted as Offense, Defense and Movement. Every value is set as text, never as markup.
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
-import { select } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=7e1cf7548e';
+import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
+import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=515fd71bd8';
 
 // "Since 16 Nov 2026", in the reader's own day; the year stays, since a count goes on past the new one.
 const since = (games) =>
