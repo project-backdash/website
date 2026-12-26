@@ -4,7 +4,7 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
 import { select } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=320df469fb';
+import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=cf55681f79';
 
 // "Since 16 Nov 2026", in the reader's own day; the year stays, since a count goes on past the new one.
 const since = (games) =>
@@ -52,7 +52,7 @@ export function playstyleTab(playstyle, view, cache) {
   const { characters } = playstyle;
   if (!cache.has('playstyle'))
     cache.set('playstyle', {
-      character: characters[0].character,
+      character: (characters.find((c) => c.games.counted) ?? characters[0]).character,
       opponent: null,
       view: VIEWS[0][0],
       filter: 'all',
@@ -78,7 +78,7 @@ export function playstyleTab(playstyle, view, cache) {
   const body = el('div');
   panel.append(answer, filters, body);
   const foot = el('p', 'rk-foot', [
-    gamesOf(playstyle.games) + ' counted', since(playstyle.games), 'Updated ' + shortDate(playstyle.updatedAt),
+    'All characters · ' + gamesOf(playstyle.games) + ' counted', since(playstyle.games), 'Updated ' + shortDate(playstyle.updatedAt),
   ].filter(Boolean).join(' · '));
   view.replaceChildren(tabs, panel, foot);
 
@@ -116,14 +116,32 @@ export function playstyleTab(playstyle, view, cache) {
     const describe = () => {
       const vs = row === all ? '' : ' vs ' + characterName(row.character);
       const title = el('h2', 'rk-h', characterName(all.character) + vs);
-      const sample = [gamesOf(row.games), many(row.rounds, 'round')];
+      const sample = [gamesOf(row.games) + ' counted'];
+      if (row.games.counted) sample.push(many(row.rounds, 'round'));
       if (row.games.counted && row.games.counted < FEW_GAMES) sample.unshift('Small sample');
       const basis = el('p', 'style-sample', sample.join(' · '));
       answer.replaceChildren(title, basis);
       if (row.games.counted) answer.append(...highlight(row, state));
     };
-    if (!row.games.counted) body.replaceChildren(empty('No games counted with ' + characterName(all.character) + '.'));
-    else body.replaceChildren(...VIEWS[index][2](row, all, state, against, describe));
+    if (!row.games.counted) {
+      body.replaceChildren();
+      const counted = characters.filter((c) => c.games.counted).sort((a, b) => b.games.counted - a.games.counted);
+      if (counted.length) {
+        const list = el('section', 'counted-list');
+        list.append(el('h2', 'rk-h', 'Counted games'));
+        for (const other of counted) {
+          const pick = el('button', '', characterName(other.character));
+          pick.type = 'button';
+          pick.append(el('b', '', fmt(other.games.counted)));
+          pick.addEventListener('click', () => {
+            state.character = other.character;
+            draw('Character');
+          });
+          list.append(pick);
+        }
+        body.append(list);
+      } else body.append(empty('No playstyle data yet.'));
+    } else body.replaceChildren(...VIEWS[index][2](row, all, state, against, describe));
     describe();
     if (focus) filters.querySelector(`select[aria-label="${focus}"]`)?.focus();
   }

@@ -527,3 +527,47 @@ details[open] .frame-top b::before { transform: rotate(90deg); }
   .ranked-stats .tabs { gap: 0 8px; }
   .ranked-stats .tabs a { font-size: 14px; }
 }
+
+.counted-list { max-width: 520px; }
+.counted-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  cursor: pointer;
+  color: var(--text-1);
+  background: transparent;
+  font: 500 17px var(--font-ui);
+}
+.counted-list button:hover { color: var(--gold); }
+.rk-landing .rk-feed-row .rk-nm b, .ranked-stats .top-players .top-who span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.ranked-stats .top-players .top-row { padding-block: 12px; }
+.ranked-stats .top-players .top-badge span[data-tier] {
+  padding: 0;
+  border: none;
+  font: 600 15px var(--font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.rk-player :is(.rk-setpage-side,.rk-h2h-vs .rk-side) .rk-face { display: none; }
+.rk-player .rk-big { line-height: 1.2; }
+.rk-player .rk-h2h-vs .rk-side { gap: 0; }
+.rk-player .rk-h2h-vs .rk-side .rk-faint { font-size: 15px; }
+.rk-player .page-hero .hero-title { font: 700 36px/1.15 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.rk-player .page-hero :is(.eyebrow,.rk-pill) { color: var(--text-2); border: 0; padding: 0; font: 500 16px var(--font-ui); letter-spacing: 0; text-transform: none; }
+.rk-player .rk-games .rk-mini > :nth-child(3) { white-space: normal; overflow: visible; }
+@container rk (max-width: 390px) {
+  .rk-player .profile-columns .sec-head { margin-bottom: 4px; }
+  .rk-player .roster-row { padding-block: 7px; }
+  .rk-player .result-row { column-gap: 4px; }
+  .rk-player .rk-s-opp .rk-n { overflow-wrap: anywhere; }
+  .style-filters:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+}

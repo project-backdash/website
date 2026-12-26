@@ -159,10 +159,15 @@ async function checks(playerPage, parsePlayerRoute) {
   }
   choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
+  const count = find('.frame-top:is(summary) > :last-child').textContent.split('/')[1].trim();
+  assert(find('.frame-list').closest('section').querySelector('.sec-note').innerText.startsWith(count + ' '),
+    'Frame total must reflect the selected range');
   choose('Character', 'kazuya_mishima');
   assert(find('.style-answer').innerText.includes('Small sample'), 'Few counted games');
   choose('Character', 'mokujin');
-  assert(!find('.rk-ps-moves') && /No games counted/.test(main.innerText), 'No counted games');
+  assert(!find('.rk-ps-moves') && /0 of 14 games counted/.test(main.innerText), 'No counted games');
+  find('.counted-list button').click();
+  assert(find('.rk-ps-moves'), 'Return to a counted character');
 
   open('/vs/Absent-1111');
   await ready('.rk-h2h-vs, .rk-empty');

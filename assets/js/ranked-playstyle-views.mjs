@@ -141,7 +141,7 @@ function moveBlock(row, state, describe) {
     const key = state.filter;
     const rows = row.moves.filter((move) => move[key]).sort((a, b) => b[key] - a[key]);
     const uses = total(rows, key);
-    sum.textContent = many(uses, 'use') + (uses && uses < FEW_MOVES ? ' · Small sample' : '');
+    sum.textContent = key === 'all' ? '' : many(uses, 'use') + (uses && uses < FEW_MOVES ? ' · Small sample' : '');
     holder.replaceChildren(
       rows.length
         ? table(
@@ -170,7 +170,7 @@ function throwBlock(row) {
   const rows = [...row.throws].sort((a, b) => b.uses - a.uses);
   return block(
     'Throws used',
-    many(uses, 'throw') + (uses && uses < FEW ? ' · Small sample' : ''),
+    uses ? many(uses, 'throw') + (uses < FEW ? ' · Small sample' : '') : '',
     rows.length
       ? table(
           'throws',
@@ -284,6 +284,8 @@ const ACTION_NAMES = {
 function afterBlock(title, row, rows, state) {
   if (!rows) return null;
   const list = el('div', 'frame-list');
+  const sample = el('span');
+  sample.setAttribute('role', 'status');
   const ranges = [
     ['all', 'All frames'], ['plus', 'Advantage'], ['minus', 'Disadvantage'],
     ...rows.map(({ frames }) => [String(frames), STEP_NAMES[frames]]),
@@ -292,6 +294,7 @@ function afterBlock(title, row, rows, state) {
     const key = state.range ?? 'all';
     const shown = rows.filter(({ frames }) => key === 'all' || key === String(frames)
       || (key === 'plus' && frames > 0) || (key === 'minus' && frames < 0));
+    sample.textContent = many(total(shown, 'chances'), 'time') + ' · ' + measured(row);
     const head = el('div', 'frame-top frame-label');
     for (const text of ['Frames', 'Most common', 'Count']) head.append(el('span', '', text));
     list.replaceChildren(head);
@@ -334,7 +337,10 @@ function afterBlock(title, row, rows, state) {
   });
   picker.className = 'sheet-select';
   draw();
-  return block(title, `${many(total(rows, 'chances'), 'time')} · ${measured(row)}`, picker, list);
+  const box = block(title, '', picker, list);
+  sample.className = 'sec-note';
+  box.querySelector('.sec-head').append(sample);
+  return box;
 }
 
 // ---- Movement ----
@@ -369,8 +375,9 @@ function paces(row, all) {
 }
 
 // Left and right as one bar, both as the character sees them, whichever side of the screen they are on.
-function sideBar(key, { left, right }, named) {
-  const bar = el('div', named ? 'rk-ps-parts' : 'rk-ps-parts is-thin');
+function sideBar(key, { left, right }) {
+  const bar = el('div', 'rk-ps-parts');
+  bar.setAttribute('aria-hidden', 'true');
   const kind = key === 'sidewalks' ? 'sidewalk' : 'sidestep';
   for (const [action, uses] of [
     [`${kind}Left`, left],
@@ -398,7 +405,7 @@ function sides(row, all) {
       const part = left + right ? ' · ' + whole(count, left + right) + '%' : '';
       ends.append(el('span', '', side + ' ' + fmt(count) + part));
     }
-    item.append(head, sideBar(key, { left, right }, true), ends);
+    item.append(head, sideBar(key, { left, right }), ends);
     const usual = all.movement?.[key];
     if (row !== all && usual && usual.left + usual.right) {
       const part = whole(usual.left, usual.left + usual.right || 1);
