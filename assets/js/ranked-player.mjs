@@ -1,7 +1,7 @@
 // <!-- check-allow: ranked -->
 // <!-- check-allow: profiles -->
-// A player's page, drawn from 404.html at /player/Name-1234: the header (badge, MMR, record, peak, today), then
-// Overview, Sets, Matchups, Head to head and Playstyle, each with its own address, and set pages at
+// A player's page, drawn from 404.html at /player/Name-1234: the header (rank, MMR, record, place, today), then
+// Overview, Sets, Matchups, Playstyle and Vs, each with its own address, and set pages at
 // /player/Name-1234/set/<id>.
 // Parts the stats service does not send yet stay hidden until it does.
 import {
@@ -52,11 +52,11 @@ import {
 } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=de2dd33f93';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 
 const lower = (text) => (text === 'Yesterday' ? 'yesterday' : text);
 const placed = (row) => isRankId(row?.rankId);
@@ -78,21 +78,21 @@ function frame(main) {
 // always agree.
 function ownFacts(profile, row) {
   const rating = profile.rating;
-  const same = row && row.character === rating?.character ? row : null;
+  const sets = rating && setRecord(rating, row);
   return {
     board: row,
-    wins: int(rating?.setWins) ?? int(same?.wins),
-    losses: int(rating?.setLosses) ?? int(same?.losses),
+    wins: sets?.wins ?? null,
+    losses: sets?.losses ?? null,
     position: int(rating?.position) ?? (rating ? int(row?.position) : null),
     region: profile.player.region ?? row?.region ?? null,
   };
 }
 // A character's set record: the profile's, else the board row's when the board lists the player by it.
-function setRecord(ctx, row) {
+// Take both sides of the record together. The board can be one update behind the profile.
+function setRecord(row, board) {
   if (int(row.setWins) != null && int(row.setLosses) != null)
     return { wins: row.setWins, losses: row.setLosses, sets: int(row.ratedSets) };
-  const board = ctx.own.board;
-  if (board?.character === row.character && int(board.wins) != null && int(board.losses) != null)
+  if (board && board.character === row.character && int(board.wins) != null && int(board.losses) != null)
     return { wins: board.wins, losses: board.losses, sets: int(board.ratedSets) };
   return null;
 }
@@ -1048,10 +1048,10 @@ function characterTable(ctx) {
   for (const label of ['Character', 'MMR', 'W–L', 'Win']) head.append(el('span', '', label));
   list.append(head);
   for (const row of profile.characters) {
-    const setRec = setRecord(ctx, row);
+    const setRec = setRecord(row, ctx.own.board);
     const { wins, losses } = setRec ?? row;
     // Some responses give the number of sets without the set record. Label W–L by its own unit.
-    const sets = int(row.ratedSets) ?? setRec?.sets;
+    const sets = setRec ? setRec.sets : int(row.ratedSets);
     const count = setRec ? sets ?? wins + losses : row.games;
     const games = fmt(count) + (setRec ? ' set' : ' game') + (count === 1 ? '' : 's');
     const rank = placed(row) ? row.rank : Number.isFinite(row.mmr) ? 'Placing' : 'Unranked';

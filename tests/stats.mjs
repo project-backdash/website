@@ -106,6 +106,9 @@ async function checks(playerPage, parsePlayerRoute) {
     if (failed) return new Response('', { status: 503 });
     if (part === 'deesam.json') return new Response(sample);
     if (part === player.tag) return response(profile);
+    if (part === 'leaderboard') return response({ ...empty, rows: [
+      { ...row, player, position: 1, rank: 'Master', rankId: 'rank_20', wins: 8, losses: 4, ratedSets: 12 },
+    ] });
     if (part === 'matchups') return response({ totalGames: 3, rows: [
       { ...game, opponentCharacter: 'king' },
       { ...game, opponentCharacter: 'lili', games: 1, wins: 0, winRate: 0 },
@@ -192,6 +195,14 @@ async function checks(playerPage, parsePlayerRoute) {
   open('/vs/Absent-1111');
   await ready('.rk-h2h-vs, .rk-empty');
   assert(!find('.rk-h2h-vs'), 'An unrelated opponent must not supply the score');
+  const partial = { ...row, rank: 'Master', rankId: 'rank_20', setWins: 9, ratedSets: 13 };
+  profile.rating = partial;
+  profile.characters = [partial];
+  open('');
+  const score = await ready('.profile-score');
+  assert(score.innerText.includes('8–4 sets'), 'Use one complete record for both wins and losses');
+  assert(find('.roster summary').innerText.includes('12 sets'), 'Set count must come from the same record');
+  profile.rating = row;
   Object.assign(player, { name: 'W'.repeat(40), tag: '4321' });
   profile.characters = [row];
   open('/playstyle');
@@ -199,6 +210,10 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(find('h1').textContent.includes(player.name), 'Full long name');
   assert(!find('.tabs a[href$="/playstyle"]'), 'No data should not create a tab');
   assert(main.querySelectorAll('.roster-item').length === 1, 'One character');
+  profile.rating = { mmr: 1510, rank: 'Unranked', provisional: true };
+  open('');
+  await ready('.roster, .rk-retry');
+  assert(find('.roster'), 'A partial rating needs no leaderboard row');
   profile.characters = [{ ...row, ratedSets: 4, rank: 'Master', rankId: 'rank_20' }];
   open('');
   const roster = await ready('.roster');
