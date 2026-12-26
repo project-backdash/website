@@ -1,0 +1,183 @@
+// Run from the site root with "node tests/stats.mjs". Set CHROME to a Chromium executable if needed.
+// The browser reads the checkout and the checked-in playstyle sample only. The other responses are fixtures.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+
+const browser = process.env.CHROME || (process.platform === 'win32'
+  ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'chromium');
+const profile = mkdtempSync(join(tmpdir(), 'stats-test-'));
+const script = readFileSync('assets/js/ranked-stats.js', 'utf8');
+const modulePath = (name) => script.match(new RegExp('/assets/js/' + name + '\\.mjs\\?v=[0-9a-f]{10}'))?.[0];
+if (!modulePath('ranked-player') || !modulePath('ranked-data')) throw Error('Missing module version');
+
+const page = [
+  '<!doctype html><html data-art="off"><meta charset="utf-8">',
+  ...['fonts', 'site', 'resurrection', 'pages/ranked', 'noart', 'pages/stats-sheet'].map(
+    (file) => '<link rel="stylesheet" href="/assets/css/' + file + '.css">',
+  ),
+  '<body><main></main><output>Pending</output><script type="module">',
+  'import {playerPage} from "' + modulePath('ranked-player') + '";',
+  'import {parsePlayerRoute} from "' + modulePath('ranked-data') + '";',
+  'const check = ' + checks.toString() + ';',
+  'try { await check(playerPage, parsePlayerRoute); document.querySelector("output").textContent = "PASS"; }',
+  'catch (e) { document.querySelector("output").textContent = String(e) + " " + e.stack; }',
+  '</script></body></html>',
+].join('\n');
+const server = createServer((req, res) => {
+  const path = req.url.split('?')[0];
+  if (path === '/') {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.end(page);
+  }
+  const file = path.slice(1);
+  const match = /^assets\/(?:js|css|fonts|playstyle)\/(?:pages\/)?[\w-]+\.(css|mjs|woff2|json)$/.exec(file);
+  if (!match || !existsSync(file)) return res.writeHead(404).end();
+  res.setHeader('Content-Type', { mjs: 'text/javascript', css: 'text/css', woff2: 'font/woff2', json: 'application/json' }[match[1]]);
+  res.end(readFileSync(file));
+});
+try {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const child = spawn(browser, [
+    '--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--disable-extensions',
+    '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--user-data-dir=' + profile, '--dump-dom', '--virtual-time-budget=5000',
+    'http://127.0.0.1:' + server.address().port + '/',
+  ], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  let result = '';
+  child.stdout.setEncoding('utf8').on('data', (chunk) => result += chunk);
+  const [status] = await once(child, 'close');
+  const answer = result.match(/<output>([\s\S]*?)<\/output>/)?.[1];
+  if (status || answer !== 'PASS') throw Error(answer || 'Chrome did not finish the page');
+  console.log('Player page checks passed');
+} finally {
+  server.close();
+  rmSync(profile, { recursive: true, force: true });
+}
+
+async function checks(playerPage, parsePlayerRoute) {
+  const main = document.querySelector('main');
+  const find = (selector) => main.querySelector(selector);
+  const assert = (value, message) => { if (!value) throw Error(message); };
+  const ready = (selector) => new Promise((done) => {
+    const observer = new MutationObserver(check);
+    function check() {
+      if (find(selector)) {
+        observer.disconnect();
+        done(find(selector));
+      }
+    }
+    observer.observe(main, { childList: true, subtree: true });
+    check();
+  });
+  const choose = (field, value) => {
+    const input = find('select[aria-label="' + field + '"]');
+    input.value = value;
+    assert(input.value === value, field + ' missing ' + value);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const sample = await (await fetch('/assets/playstyle/deesam.json')).text();
+  const json = JSON.parse(sample);
+  const player = { ...json.player, region: 'na' };
+  const opponent = { name: 'W'.repeat(40), tag: '4356' };
+  const date = '2026-12-01T00:00:00Z';
+  Date.now = () => Date.parse(date);
+  const meta = { version: 1, mode: 'ranked', season: 'launch-1', updatedAt: date };
+  const game = { character: 'devil_jin', games: 2, wins: 1, losses: 1, draws: 0, winRate: .5 };
+  const row = { ...game, mmr: 1510, rank: 'Unranked', provisional: true };
+  const profile = { player, rating: row, characters: [row, { ...row, character: 'nina_williams' }],
+    recentMatches: [], recentSets: [], ratingHistory: [], matchesCursor: null, ratingHistoryCursor: null };
+  const response = (fields) => new Response(JSON.stringify({ ...meta, ...fields }));
+  const empty = { rows: [], nextCursor: null };
+  const gameSet = (id) => {
+    const side = (player, character, won) => ({ player, character, won, score: won ? 2 : 0, ratingChange: null });
+    return { id: 'aaaaaaaaaaaaaaaa', date, games: 2, replayUrl: null, outcome: 'completed',
+      players: [side(player, id, true), side(opponent, 'king', false)] };
+  };
+  const pending = Promise.withResolvers();
+  let failed = false;
+  window.fetch = async (address) => {
+    const url = new URL(address, location.href);
+    const part = url.pathname.split('/').at(-1);
+    if (failed) return new Response('', { status: 503 });
+    if (part === 'deesam.json') return new Response(sample);
+    if (part === player.tag) return response(profile);
+    if (part === 'matchups') return response({ totalGames: 3, rows: [
+      { ...game, opponentCharacter: 'king' },
+      { ...game, opponentCharacter: 'lili', games: 1, wins: 0, winRate: 0 },
+    ] });
+    if (part === 'head-to-head') return response({ totalGames: 2, rows: [{ ...game, opponent, lastPlayedAt: date }] });
+    if (part === 'sets') {
+      const c = url.searchParams.get('character');
+      if (c === 'devil_jin') return pending.promise;
+      if (c) return response({ ...empty, rows: [gameSet(c)] });
+    }
+    return response(empty);
+  };
+  function open(route) {
+    const path = '/player/' + player.name + '-' + player.tag + route;
+    history.replaceState(null, '', path);
+    playerPage(main, parsePlayerRoute(path), location.origin);
+  }
+  open('/matchups');
+  const button = await ready('thead th:nth-child(2) button');
+  button.focus();
+  button.click();
+  assert(document.activeElement === button, 'Sort must retain focus');
+  assert(find('tbody tr').cells[1].innerText === '1', 'Ascending games');
+  button.click();
+  assert(find('tbody tr').cells[1].innerText === '2', 'Descending games');
+  assert(find('tbody .few-note, tbody small'), 'Small samples must be labelled');
+
+  find('a[href$="/sets"]').click();
+  await ready('.player-list select');
+  choose('Character', 'devil_jin');
+  choose('Character', 'nina_williams');
+  const current = await ready('.set-line');
+  pending.resolve(response({ ...empty, rows: [gameSet('devil_jin')] }));
+  // Run the pending network microtasks before inspecting which character won the race.
+  await new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = resolve;
+    channel.port2.postMessage(null);
+  });
+  assert(current.isConnected && current.innerText.includes('Nina Williams'), 'Stale sets replaced the selected character');
+
+  find('a[href$="/playstyle"]').click();
+  await ready('.rk-ps-moves');
+  const rows = [...main.querySelectorAll('.rk-ps-moves tbody tr')];
+  const electric = rows.find((r) => r.cells[0].innerText.includes('EWGF'));
+  const regular = rows.find((r) => /\bWGF\b/.test(r.cells[0].innerText));
+  assert(regular && electric && regular !== electric, 'EWGF and WGF must be separate');
+  for (const key of ['10', '8', '5', '1', '0', '-1', '-5', '-8', '-10']) {
+    choose('Frame range', key);
+    assert(main.querySelectorAll('.frame-row').length === 1, 'Frame group ' + key);
+  }
+  choose('Opponent', 'bryan_fury');
+  assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
+  choose('Character', 'kazuya_mishima');
+  assert(find('.style-answer').innerText.includes('Small sample'), 'Few counted games');
+  choose('Character', 'mokujin');
+  assert(!find('.rk-ps-moves') && /No games counted/.test(main.innerText), 'No counted games');
+
+  open('/vs/Absent-1111');
+  await ready('.rk-h2h-vs, .rk-empty');
+  assert(!find('.rk-h2h-vs'), 'An unrelated opponent must not supply the score');
+  Object.assign(player, { name: 'W'.repeat(40), tag: '4321' });
+  profile.characters = [row];
+  open('/playstyle');
+  await ready('.roster');
+  assert(find('h1').textContent.includes(player.name), 'Full long name');
+  assert(!find('.tabs a[href$="/playstyle"]'), 'No data should not create a tab');
+  assert(main.querySelectorAll('.roster-item').length === 1, 'One character');
+  failed = true;
+  open('');
+  await ready('.rk-retry');
+  failed = false;
+  find('.rk-retry').click();
+  await ready('.roster');
+}
