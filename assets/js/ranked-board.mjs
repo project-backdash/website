@@ -15,7 +15,6 @@ import {
   ago,
   shortDate,
   seasonLabel,
-  face,
   plate,
   rankTable,
   settling,
@@ -31,6 +30,8 @@ import {
   bar,
   tiered,
 } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+import { nameInto } from '/assets/js/player-name.mjs?v=f4f589f1dc';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
 import { artOn } from '/assets/js/ranked-art.mjs?v=f770214337';
 
 const root = document.querySelector('[data-board]');
@@ -122,30 +123,20 @@ function landing() {
   // ---- The board ----
   const board = root.querySelector('[data-board-panel]');
   const top = el('div', 'rk-board-top');
-  const chips = el('div', 'rk-chips');
-  chips.setAttribute('role', 'group');
-  chips.setAttribute('aria-label', 'Region');
-  for (const [id, name] of [['', 'All regions'], ...REGIONS.map(([key, , title]) => [key, title])]) {
-    const chip = el('button', 'rk-chip', name);
-    chip.type = 'button';
-    chip.dataset.region = id;
-    chip.addEventListener('click', () => {
-      region = id;
-      setParam('region', id);
-      loadBoard();
-    });
-    chips.append(chip);
+  const regionPicker = select('Region', [['', 'All regions'], ...REGIONS.map(([id, , title]) => [id, title])], region, (id) => {
+    region = id;
+    setParam('region', id);
+    loadBoard();
+  });
+  const fighter = select('Character', [['', 'All characters'], ...characterOptions(CHARACTERS)], character, (id) => {
+    character = id;
+    setParam('character', id);
+    loadBoard();
+  });
+  for (const field of [regionPicker, fighter]) {
+    field.className = 'sheet-select';
+    top.append(field);
   }
-  const charButton = el('button', 'rk-char-btn');
-  charButton.type = 'button';
-  charButton.setAttribute('aria-expanded', 'false');
-  charButton.setAttribute('aria-controls', 'rk-pop');
-  const pop = el('div', 'rk-pop rk-panel');
-  pop.id = 'rk-pop';
-  pop.hidden = true;
-  pop.setAttribute('role', 'dialog');
-  pop.setAttribute('aria-label', 'Character');
-  top.append(chips, charButton, pop);
   const head = el('div', 'rk-bh rk-cols rk-cap');
   for (const [text, cls] of [
     ['#', 'rk-r'],
@@ -153,7 +144,7 @@ function landing() {
     ['Region', 'rk-reg'],
     [artOn() ? 'Badge' : 'Rank', 'rk-badge'],
     ['MMR', 'rk-r rk-mmrc'],
-    ['W–L', 'rk-r rk-wlc'],
+    ['Sets W–L', 'rk-r rk-wlc'],
     ['Win', 'rk-r'],
   ])
     head.append(el('span', cls, text));
@@ -164,95 +155,32 @@ function landing() {
   board.replaceChildren(top, head, rows, more, boardFoot);
 
   function drawFilters() {
-    for (const chip of chips.children) chip.setAttribute('aria-pressed', String(chip.dataset.region === region));
-    charButton.replaceChildren('Character ', el('b', '', character ? characterName(character) : 'All'));
-    charButton.insertAdjacentHTML(
-      'beforeend',
-      '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
-    );
+    regionPicker.querySelector('select').value = region;
+    fighter.querySelector('select').value = character;
   }
-
-  // The character grid: All first, then the select screen's order; fighters with no Ranked games are dimmed.
-  let played = null;
-  const popHead = el('div', 'rk-pop-head');
-  const popCount = el('span', 'rk-faint');
-  popHead.append(el('span', 'rk-cap', 'Character'), popCount);
-  const grid = el('div', 'rk-pgrid');
-  pop.append(popHead, grid);
-  for (const id of ['', ...CHARACTERS]) {
-    const button = el('button', id ? '' : 'rk-all', id ? '' : 'All');
-    button.type = 'button';
-    button.dataset.character = id;
-    button.title = id ? characterName(id) : 'All characters';
-    button.setAttribute('aria-label', button.title);
-    if (id) button.append(face(id, 40));
-    button.addEventListener('click', () => {
-      character = id;
-      setParam('character', id);
-      closePop();
-      loadBoard();
-    });
-    grid.append(button);
-  }
-  function drawPop(total) {
-    for (const button of grid.children) {
-      button.setAttribute('aria-pressed', String(button.dataset.character === character));
-      button.classList.toggle(
-        'is-none',
-        Boolean(played && button.dataset.character && !played.has(button.dataset.character)),
-      );
-    }
-    if (Number.isSafeInteger(total))
-      popCount.textContent = `${character ? characterName(character) : 'All characters'}: ${fmt(total)} placed ${total === 1 ? 'player' : 'players'}`;
-  }
-  function closePop() {
-    pop.hidden = true;
-    charButton.setAttribute('aria-expanded', 'false');
-  }
-  charButton.addEventListener('click', () => {
-    const open = pop.hidden;
-    pop.hidden = !open;
-    charButton.setAttribute('aria-expanded', String(open));
-    if (!open) return;
-    (grid.querySelector('[aria-pressed="true"]') ?? grid.firstChild).focus();
-    if (!played)
-      fetchRanked(base, 'characters', 'characters')
-        .then((data) => {
-          played = new Set(data.rows.filter((row) => row.games > 0).map((row) => row.character));
-          drawPop();
-        })
-        .catch(() => {});
-  });
-  document.addEventListener('click', (event) => {
-    if (!pop.hidden && !pop.contains(event.target) && !charButton.contains(event.target)) closePop();
-  });
-  pop.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      closePop();
-      charButton.focus();
-    }
-  });
 
   function boardRow(row) {
     const href = playerPath(row.player);
     const line = el(href ? 'a' : 'div', 'rk-row rk-cols');
     if (href) line.href = href;
     line.dataset.pos = row.position;
+    line.setAttribute('aria-label', [
+      `#${row.position}`, row.player.name, row.player.tag && '#' + row.player.tag, isMe(row.player) && 'You',
+      characterName(row.character), regionName(row.region), row.rank, fmt(row.mmr) + ' MMR',
+      settling(row.rd, ranksNow) && 'provisional', fmt(row.wins) + ' set wins', fmt(row.losses) + ' losses',
+      pct(row.wins, row.losses), row.wins + row.losses < 10 && 'small sample',
+    ].filter(Boolean).join(', '));
     const mine = isMe(row.player);
     if (mine) line.classList.add('is-you');
     const who = el('span', 'rk-who');
     const names = el('span', 'rk-n');
-    names.append(el('b', '', row.player.name));
+    names.append(nameInto(el('b'), row.player.name));
     if (row.player.tag) names.append(el('span', 'rk-tag', `#${row.player.tag}`));
-    if (artOn()) names.append(el('span', 'rk-sub', [row.rank, regionCode(row.region)].filter(Boolean).join(' · ')));
-    else {
-      // With the art off only the chip shows the character, so the line under the name says it; on a phone the rank's
-      // column closes and its name moves onto this line.
-      const sub = el('span', 'rk-sub', characterName(row.character));
-      if (row.rank) sub.append(tiered(el('span', 'rk-sub-rank', row.rank), row.rankId));
-      names.append(sub);
-    }
-    who.append(face(row.character, 40, { label: characterName(row.character) }), names);
+    // Keep both full names when the rank and character share the line below a player.
+    const sub = el('span', 'rk-sub', characterName(row.character));
+    if (row.rank) sub.append(tiered(el('span', 'rk-sub-rank', row.rank), row.rankId));
+    names.append(sub);
+    who.append(names);
     if (mine) who.append(you());
     const badge = el('span', 'rk-badge');
     const image = plate(row.rankId, { label: row.rank ?? '' });
@@ -263,6 +191,8 @@ function landing() {
     badge.append(tiered(el('span', 'rk-bn', row.rank ?? ''), row.rankId));
     const mmr = el('span', 'rk-mmr rk-mmrc rk-r', fmt(row.mmr));
     const sets = row.wins + row.losses;
+    const won = el('span', 'rk-wr rk-r', sets ? pct(row.wins, row.losses) : '–');
+    if (sets && sets < 10) won.append(el('small', 'few-note', 'Few'));
     line.append(
       el('span', 'rk-pos', fmt(row.position)),
       who,
@@ -270,7 +200,7 @@ function landing() {
       badge,
       mmr,
       el('span', 'rk-wlc rk-r', record(row.wins, row.losses)),
-      el('span', 'rk-wr rk-r', sets ? pct(row.wins, row.losses) : '–'),
+      won,
     );
     return line;
   }
@@ -303,7 +233,6 @@ function landing() {
       anyRd ||= shown.some((row) => Number.isFinite(row.rd));
       if (!region && !character && !append) myBadge = shown.find((row) => isMe(row.player))?.rankId ?? null;
       const total = Number.isSafeInteger(data.total) ? data.total : shown.length;
-      drawPop(total);
       if (!shown.length) {
         const all = link(character ? 'Show all characters' : 'Show all regions', '#');
         all.addEventListener('click', (event) => {
@@ -336,7 +265,7 @@ function landing() {
         const scope = cursor
           ? `${fmt(shown.length)} of ${fmt(total)} placed ${who}`
           : `${fmt(total)} placed ${who}`;
-        boardFoot.textContent = `${scope}. Placement: 5 sets, then 4 per additional character.`;
+        boardFoot.textContent = scope;
       }
       more.replaceChildren();
       more.hidden = !cursor;
@@ -450,9 +379,11 @@ function landing() {
         tiered(cell(artOn() ? 'Badge' : 'Rank', name(index)), `rank_${String(index).padStart(2, '0')}`),
         ...(lines ? [cell('From', index === 1 ? 'the start' : `${fmt(lines[index].from)} MMR`)] : []),
         cell('Players', fmt(n)),
-        cell('Top', n ? `${Math.round((100 * above) / placed)}%` : '–'),
+        cell('Top', n ? `${Math.round((100 * above) / placed)}% · ${fmt(above)}/${fmt(placed)}` : '–'),
         el('span', 'rk-faint', index === home ? 'Your badge' : ''),
       );
+      bars.setAttribute('aria-valuenow', String(index));
+      bars.setAttribute('aria-valuetext', `${name(index)}, ${fmt(n)} players, ${fmt(above)} of ${fmt(placed)} at or above`);
       for (const item of bars.querySelectorAll('i'))
         item.classList.toggle('on', Number(item.dataset.i) === index && index !== home);
     };
@@ -464,8 +395,20 @@ function landing() {
       item.title = `${name(index)}: ${fmt(players(index))}`;
       bars.append(item);
     }
+    bars.tabIndex = 0;
+    bars.setAttribute('role', 'slider');
+    bars.setAttribute('aria-label', 'Rank distribution');
+    bars.setAttribute('aria-valuemin', '1');
+    bars.setAttribute('aria-valuemax', '32');
+    bars.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -32, End: 32 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      show(Math.max(1, Math.min(32, Number(bars.getAttribute('aria-valuenow')) + step)));
+    });
+    bars.addEventListener('click', (event) => event.target.dataset?.i && show(Number(event.target.dataset.i)));
     bars.addEventListener('mousemove', (event) => event.target.dataset?.i && show(Number(event.target.dataset.i)));
-    bars.addEventListener('mouseleave', () => show(home ?? 1));
+    bars.addEventListener('mouseleave', () => show(Math.max(1, Math.min(32, home ?? 1))));
     const groups = el('div', 'rk-groups');
     groups.setAttribute('aria-hidden', 'true');
     for (const [from, word, to] of [
@@ -477,7 +420,7 @@ function landing() {
       group.append(el('b', '', name(from)), el('span', '', word), el('b', '', name(to)));
       groups.append(group);
     }
-    show(home ?? 1);
+    show(Math.max(1, Math.min(32, home ?? 1)));
     dist.replaceChildren(readout, bars, groups, el('p', 'rk-note', noteText));
   }
 
@@ -500,7 +443,7 @@ function landing() {
   async function drawFoot() {
     const ranks = await table;
     if (ranks?.startedAt)
-      started.textContent = `Season Start ${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(new Date(ranks.startedAt))}`;
+      started.textContent = `Since ${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(new Date(ranks.startedAt))}`;
     foot.textContent = anyRd ? '? = provisional rating' : '';
   }
 
@@ -524,9 +467,9 @@ function landing() {
   loadFeed();
   feedTimer = setInterval(() => !document.hidden && loadFeed(), 60000);
   // The board and the badge counts follow the service, which updates every minute. A refresh waits while the
-  // reader is in the board (a focused row, the open grid) or has more than the first page open.
+  // reader is in the board (a focused row or filter) or has more than the first page open.
   setInterval(() => {
-    if (document.hidden || !pop.hidden || shown.length > 100 || board.contains(document.activeElement)) return;
+    if (document.hidden || shown.length > 100 || (board.contains(document.activeElement) || dist.contains(document.activeElement))) return;
     loadBoard(false, true);
     loadDistribution(true);
   }, 60000);
