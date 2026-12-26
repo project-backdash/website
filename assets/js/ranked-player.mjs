@@ -83,7 +83,7 @@ function ownFacts(profile, row) {
     board: row,
     wins: int(rating?.setWins) ?? int(same?.wins),
     losses: int(rating?.setLosses) ?? int(same?.losses),
-    position: int(rating?.position) ?? int(row?.position),
+    position: int(rating?.position) ?? (rating ? int(row?.position) : null),
     region: profile.player.region ?? row?.region ?? null,
   };
 }
@@ -188,14 +188,14 @@ export function playerPage(main, route, base) {
     if (focused) [...tabs.children].find((tab) => tab.getAttribute('href') === focused)?.focus({ preventScroll: true });
   }
   function drawView() {
-    // The address of a playstyle nobody has is the player's page.
-    if (ctx.route.view === 'playstyle' && ctx.playstyle === null) {
+    // Keep older links useful when the service has no sets or a playstyle file is absent.
+    if ((ctx.route.view === 'playstyle' && ctx.playstyle === null) || (ctx.route.view === 'sets' && !ctx.hasSets)) {
       history.replaceState(null, '', ctx.path);
       ctx.route = parsePlayerRoute(location.pathname);
       drawTabs();
     }
     const views = { overview, sets: setsTab, matchups: matchupsTab, vs: headToHeadTab, playstyle: playstyleView };
-    const show = ctx.route.view === 'sets' && !ctx.hasSets ? overview : (views[ctx.route.view] ?? overview);
+    const show = views[ctx.route.view] ?? overview;
     const current = tabs.querySelector('[aria-current]');
     document.title = [name, current?.textContent, 'Project Backdash'].filter(Boolean).join(' | ');
     view.replaceChildren();
@@ -312,6 +312,7 @@ function hero(ctx) {
   const copy = el('button', 'rk-btn');
   copy.type = 'button';
   const copyText = el('span', '', 'Copy link');
+  copyText.setAttribute('aria-live', 'polite');
   copy.append(copyText);
   copy.addEventListener('click', async () => {
     try {
@@ -444,6 +445,10 @@ function placingLine(row, className) {
 
 function overview(ctx, view) {
   const { profile } = ctx;
+  if (!profile.characters.length && !profile.recentMatches.length && !profile.recentSets?.length) {
+    view.append(empty('No ranked games yet.', '', link('Leaderboard', '/ranked/')));
+    return;
+  }
   const lead = el('div', 'profile-columns');
   const roster = el('section');
   const latest = el('section');
@@ -451,7 +456,7 @@ function overview(ctx, view) {
   view.append(lead);
   roster.append(section('Characters'), characterTable(ctx));
   if (ctx.hasSets) {
-    const sets = profile.recentSets;
+    const sets = profile.recentSets.slice(0, 10);
     const all = link('All sets', `${ctx.path}/sets`);
     all.dataset.inPage = '';
     const n = sets.length;
@@ -460,6 +465,8 @@ function overview(ctx, view) {
       const wins = sets.filter((set) => set.players[0].won).length;
       const form = el('div', 'recent-form');
       form.append(el('b', '', record(wins, n - wins)));
+      form.setAttribute('role', 'group');
+      form.setAttribute('aria-label', `${wins} set wins, ${n - wins} losses, oldest first`);
       for (const set of [...sets].reverse()) {
         const [mine, other] = set.players;
         const path = setPath(mine.player, set.id);
@@ -471,12 +478,17 @@ function overview(ctx, view) {
       }
       latest.append(form);
       for (const set of sets.slice(0, 5)) latest.append(...setRow(ctx, set));
+      if (n > 5) {
+        const more = el('details', 'more-results');
+        more.append(el('summary', '', `Show all ${n} sets`));
+        for (const set of sets.slice(5)) more.append(...setRow(ctx, set));
+        latest.append(more);
+      }
     } else latest.append(empty('No rated sets yet.'));
   } else {
     latest.append(section('Recent games'), recentGames(profile.recentMatches.slice(0, 10)));
   }
   if (profile.characters.some(placed)) view.append(ratingGraph(ctx));
-  if (!profile.characters.length && !profile.recentMatches.length && !profile.recentSets?.length) return;
   const two = el('div', 'rk-two');
   const left = el('div'),
     right = el('div');
@@ -1038,8 +1050,10 @@ function characterTable(ctx) {
   for (const row of profile.characters) {
     const setRec = setRecord(ctx, row);
     const { wins, losses } = setRec ?? row;
+    // Some responses give the number of sets without the set record. Label W–L by its own unit.
     const sets = int(row.ratedSets) ?? setRec?.sets;
-    const games = sets == null ? `${fmt(row.games)} games` : `${fmt(sets)} sets`;
+    const count = setRec ? sets ?? wins + losses : row.games;
+    const games = fmt(count) + (setRec ? ' set' : ' game') + (count === 1 ? '' : 's');
     const rank = placed(row) ? row.rank : Number.isFinite(row.mmr) ? 'Placing' : 'Unranked';
     const name = el('span');
     name.append(el('b', '', characterName(row.character)), el('small', '', `${rank} · ${games}`));
@@ -1060,6 +1074,7 @@ function characterTable(ctx) {
     if (wins + losses && wins + losses < FEW_GAMES)
       more.append(el('span', '', `Small sample · ${rate} on ${record(wins, losses)} ${setRec ? 'sets' : 'games'}`));
     if (setRec) more.append(el('span', '', `Games ${record(row.wins, row.losses)}`));
+    else if (sets != null) more.append(el('span', '', `Rated sets ${fmt(sets)}`));
     details.append(summary, more);
     list.append(details);
   }
@@ -1375,13 +1390,10 @@ function headToHeadTab(ctx, view) {
       : null,
   ]).then(
     ([games, sets]) => {
-      const row =
-        games.rows.find(
-          (item) =>
-            item.opponent.tag === opponent.tag && item.opponent.name.toLowerCase() === opponent.name.toLowerCase(),
-        );
+      const matches = (player) => player.tag === opponent.tag && player.name.toLowerCase() === opponent.name.toLowerCase();
+      const row = games.rows.find((item) => matches(item.opponent));
       if (!row) return body.replaceChildren(empty(`No rated games against ${opponent.name} yet.`));
-      const setRows = sets?.rows ?? [];
+      const setRows = sets?.rows.filter((set) => matches(set.players[1].player)) ?? [];
       for (const set of setRows) ctx.setsByDate.set(set.date, set);
       const setWins = setRows.filter((set) => set.players[0].won).length;
       const setLosses = setRows.length - setWins;
@@ -1394,12 +1406,12 @@ function headToHeadTab(ctx, view) {
           href && right ? link(player.name, href, '') : el('b', '', player.name),
           el('div', 'rk-faint', characterName(character)),
         );
-        box.append(face(character, 40), names);
+        box.append(names);
         return box;
       };
       const mainCharacter = setRows[0]?.players[0].character ?? profile.player.avatarCharacter;
       const theirCharacter = setRows[0]?.players[1].character ?? row.opponent.avatarCharacter;
-      const useSets = setRows.length > 0 && !sets.nextCursor;
+      const useSets = setRows.length > 0 && setRows.length === sets.rows.length && !sets.nextCursor;
       const score = el('div', 'rk-h2h-score');
       score.append(
         el('span', 'rk-cap', useSets ? 'Sets' : 'Games'),

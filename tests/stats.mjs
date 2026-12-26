@@ -113,6 +113,11 @@ async function checks(playerPage, parsePlayerRoute) {
     if (part === 'head-to-head') return response({ totalGames: 2, rows: [{ ...game, opponent, lastPlayedAt: date }] });
     if (part === 'sets') {
       const c = url.searchParams.get('character');
+      if (url.searchParams.has('opponent')) {
+        const set = gameSet('devil_jin');
+        if (opponent.name === 'Other') set.players[1].player = { name: 'Rival', tag: '4356' };
+        return response({ ...empty, rows: [set] });
+      }
       if (c === 'devil_jin') return pending.promise;
       if (c) return response({ ...empty, rows: [gameSet(c)] });
     }
@@ -169,6 +174,16 @@ async function checks(playerPage, parsePlayerRoute) {
   find('.counted-list button').click();
   assert(find('.rk-ps-moves'), 'Return to a counted character');
 
+  const realName = opponent.name;
+  opponent.name = 'Rival';
+  open('/vs/Rival-4356');
+  await ready('.rk-h2h-vs');
+  assert(find('.rk-h2h-score').textContent.includes('Sets'), 'A full set history may supply the score');
+  opponent.name = 'Other';
+  open('/vs/Other-4356');
+  await ready('.rk-h2h-vs');
+  assert(find('.rk-h2h-score').textContent.includes('Games') && !find('.set-line'), 'Mismatched sets must not count');
+  opponent.name = realName;
   open('/vs/Absent-1111');
   await ready('.rk-h2h-vs, .rk-empty');
   assert(!find('.rk-h2h-vs'), 'An unrelated opponent must not supply the score');
@@ -179,6 +194,16 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(find('h1').textContent.includes(player.name), 'Full long name');
   assert(!find('.tabs a[href$="/playstyle"]'), 'No data should not create a tab');
   assert(main.querySelectorAll('.roster-item').length === 1, 'One character');
+  profile.characters = [{ ...row, ratedSets: 4, rank: 'Master', rankId: 'rank_20' }];
+  open('');
+  const roster = await ready('.roster');
+  assert(roster.querySelector('summary').innerText.includes('2 games'), 'Do not label a game record as sets');
+  profile.characters = [];
+  profile.rating = null;
+  open('');
+  await ready('.rk-empty');
+  assert(main.querySelectorAll('.rk-empty').length === 1, 'Empty profiles get one coherent state');
+  profile.characters = [row];
   failed = true;
   open('');
   await ready('.rk-retry');

@@ -571,3 +571,13 @@ details[open] .frame-top b::before { transform: rotate(90deg); }
   .rk-player .rk-s-opp .rk-n { overflow-wrap: anywhere; }
   .style-filters:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
 }
+
+.more-results summary {
+  width: fit-content;
+  padding-block: 10px;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.more-results summary:hover { color: var(--gold); }
