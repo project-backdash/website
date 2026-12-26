@@ -9,7 +9,7 @@ import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
 const VIEWS = {
   players: () => import('/assets/js/ranked-views.mjs?v=7b967a5ed3').then((m) => m.playersView),
   matchups: () => import('/assets/js/ranked-views.mjs?v=7b967a5ed3').then((m) => m.matchupsView),
-  characters: () => import('/assets/js/ranked-characters.mjs?v=d3ef82ded1').then((m) => m.charactersView),
+  characters: () => import('/assets/js/ranked-characters.mjs?v=bb1bf34f9c').then((m) => m.charactersView),
   ranks: () => import('/assets/js/ranked-population.mjs?v=a7d5ff4f71').then((m) => m.populationView),
 };
 

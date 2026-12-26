@@ -561,7 +561,23 @@ details[open] .frame-top b::before { transform: rotate(90deg); }
   overflow-wrap: anywhere;
   overflow: visible;
 }
-.ranked-stats .top-players .top-row { padding-block: 12px; }
+.ranked-stats .ranked-content > .sec { margin-top: 30px; }
+.ranked-stats .top-players .top-row {
+  grid-template-columns: 30px minmax(0,1fr) 140px 76px 64px 58px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.ranked-stats .top-players .top-cap { font: 600 15px var(--font-ui); text-transform: none; letter-spacing: 0; }
+.ranked-stats .top-players .top-row > :nth-child(2) { display: none; }
+.ranked-stats .top-c-rate small { display: block; }
+.ranked-stats .top-players :is(.top-mmr,.top-place) { font: 700 18px var(--font-ui); }
+@container top-players (max-width: 699.98px) {
+  .ranked-stats .top-players .top-row { grid-template-columns: 26px minmax(0,1fr) 140px 76px; }
+}
+@container top-players (max-width: 567.98px) {
+  .ranked-stats .top-players .top-row { grid-template-columns: 22px minmax(0,1fr) auto; }
+  .ranked-stats .top-row > :is(.top-badge,.top-mmr) { grid-column: 3; }
+}
 .ranked-stats .top-players .top-badge span[data-tier] {
   padding: 0;
   border: none;

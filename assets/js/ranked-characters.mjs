@@ -5,7 +5,7 @@ import { plate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
 import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=9d2feca89b';
 import { metricBars } from '/assets/js/ranked-metrics.mjs?v=acaf811ffd';
-import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=8f5625d3d1';
+import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=117cd232ea';
 
 export function charactersView(app) {
   let band = app.band(),

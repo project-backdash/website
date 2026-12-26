@@ -107,6 +107,14 @@ async function checks(playerPage, parsePlayerRoute) {
     if (failed) return new Response('', { status: 503 });
     if (part === 'deesam.json') return new Response(sample);
     if (part === player.tag) return response(profile);
+    if (url.searchParams.has('character') && part === 'leaderboard')
+      return response({ ...empty, rows: [
+        { ...row, player, position: 1, rank: 'Master', rankId: 'rank_20', wins: 3, losses: 2, ratedSets: 5 },
+      ] });
+    if (url.searchParams.has('character') && part === 'rank-distribution')
+      return response({ population: 'highest', unit: 'players', total: 1, rows: [
+        { rankId: 'rank_20', rank: 'Master', players: 1, share: 1, mmr: null },
+      ] });
     if (part === 'rank-distribution') {
       const rows = [[1, '9th Kyu'], [9, '1st Kyu'], [10, '1st Dan'], [16, '7th Dan'], [17, 'Shihan'], [32, 'Dragon Lord']]
         .map(([index, rank], at) => ({ rankId: 'rank_' + String(index).padStart(2, '0'), rank,
@@ -251,4 +259,12 @@ async function checks(playerPage, parsePlayerRoute) {
     bars.dispatchEvent(new KeyboardEvent('keydown', { key }));
     assert(Number(bars.getAttribute('aria-valuenow')) === index, 'Rank chart ' + key);
   }
+
+  const { characterPopulation } = await import('/assets/js/ranked-character-population.mjs');
+  main.replaceChildren();
+  characterPopulation({ base: location.origin, content: main }, 'devil_jin');
+  await ready('.top-sub.top-c-rate');
+  await ready('.ranked-bars');
+  assert(find('.top-c-rate .few-note'), 'Flag short set records on character pages');
+  assert(main.textContent.includes('1 player · Small sample'), 'Flag small rank populations');
 }

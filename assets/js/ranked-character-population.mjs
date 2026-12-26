@@ -5,6 +5,7 @@ import { fetchRanked } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
 import { metricBars } from '/assets/js/ranked-metrics.mjs?v=acaf811ffd';
 import { plate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+import { FEW_GAMES } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 import { drawTopPlayers } from '/assets/js/top-players.mjs?v=d010fb901d';
 import { el, count, percent, note } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
 
@@ -29,7 +30,12 @@ export function characterPopulation(app, character, region) {
   app.content.append(top);
   fetchRanked(app.base, 'leaderboard', 'leaderboard', { character, region, limit: 10 })
     .then((data) => {
-      if (list.isConnected) drawTopPlayers(list, data.rows, 'No Ranked players yet.');
+      if (!list.isConnected) return;
+      drawTopPlayers(list, data.rows, 'No Ranked players yet.');
+      for (const [index, rate] of list.querySelectorAll('.top-sub.top-c-rate').entries()) {
+        const row = data.rows[index];
+        if (row.wins + row.losses < FEW_GAMES) rate.append(el('small', 'few-note', 'Few sets'));
+      }
     })
     .catch((error) => {
       if (list.isConnected)
@@ -48,6 +54,7 @@ export function characterPopulation(app, character, region) {
       if (!body.isConnected) return;
       status.remove();
       if (!data.total) return body.append(note('No Ranked players yet.'));
+      if (data.total < 10) body.append(el('p', 'few-note', count(data.total, 'player') + ' · Small sample'));
       body.append(
         metricBars(
           'Character rank distribution',
