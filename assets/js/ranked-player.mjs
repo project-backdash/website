@@ -680,15 +680,20 @@ function ratingGraph(ctx) {
       r = phone ? 2.8 : 3.6;
     const n = points.length;
     const values = [points[0].before, ...points.map((row) => row.after)];
-    const known = values.concat(points.map((row) => row.before));
+    // The rating now, where weeks without a set have lowered it since the last one.
+    const rated = profile.characters.find((row) => row.character === character);
+    const idle = (Date.now() - Date.parse(points.at(-1).date)) / 86_400_000 > 13;
+    const lost = idle && Number.isFinite(rated?.mmr) ? Math.round(rated.mmr - values.at(-1)) : 0;
+    const now = lost < 0 ? rated.mmr : null;
+    const span = n + (now == null ? 0 : Math.max(1, n * 0.12));
+    const known = values.concat(points.map((row) => row.before), now ?? []);
     let lo = Math.min(...known),
       hi = Math.max(...known);
     const pad = Math.max(16, (hi - lo) * 0.14);
     lo -= pad;
     hi += pad;
-    const x = (i) => L + (n ? i / n : 0) * (W - L - R);
+    const x = (i) => L + (n ? i / span : 0) * (W - L - R);
     const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-    const rated = profile.characters.find((row) => row.character === character);
     const parts = [];
     const text = (px, py, value, anchor = 'start', fill = '#8A9C9C') =>
       parts.push(
@@ -722,8 +727,7 @@ function ratingGraph(ctx) {
         if (isNamed) text(W - R + 14, y(row.from) + fs * 0.35, escapeText(row.rank));
       }
     } else {
-      const span = hi - lo,
-        step = span < 120 ? 20 : span < 300 ? 50 : 100;
+      const step = hi - lo < 120 ? 20 : hi - lo < 300 ? 50 : 100;
       for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
         parts.push(
           `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="rgba(233,238,237,0.08)"/>`,
@@ -782,6 +786,13 @@ function ratingGraph(ctx) {
     parts.push(
       `<circle cx="${x(n).toFixed(1)}" cy="${y(values[n]).toFixed(1)}" r="${r + 4}" fill="none" stroke="#E9EEED" stroke-width="1.5"/>`,
     );
+    if (now != null) {
+      parts.push(
+        `<path d="M${x(n).toFixed(1)} ${y(values[n]).toFixed(1)} L${x(span).toFixed(1)} ${y(now).toFixed(1)}" fill="none" stroke="#AEBDBD" stroke-width="1.6" stroke-dasharray="4 4"/>`,
+        `<circle cx="${x(span).toFixed(1)}" cy="${y(now).toFixed(1)}" r="${r}" fill="#E9EEED"/>`,
+      );
+      text(x(span) - 9, y(now) + 5, `Now ${fmt(now)}`, 'end', '#E9EEED');
+    }
     // Day marks along the bottom: where each day's sets begin, the last one "Today" when it is.
     const marks = [];
     for (let i = 1; i <= n; i++)
@@ -945,7 +956,7 @@ function ratingGraph(ctx) {
     const pointAt = (event) => {
       const box = svg.getBoundingClientRect();
       const fx = ((event.clientX - box.left) / box.width) * W;
-      return Math.round(((fx - L) / (W - L - R)) * n);
+      return Math.round(((fx - L) / (W - L - R)) * span);
     };
     show(n);
     svg.addEventListener('pointermove', (event) => {
@@ -1001,6 +1012,11 @@ function ratingGraph(ctx) {
         ` over the last ${fmt(n)} ${n === 1 ? 'set' : 'sets'} with ${characterName(character)}`,
       );
       bits.push(total);
+    }
+    if (now != null) {
+      const away = el('span');
+      away.append(el('b', '', signed(lost)), ' inactive');
+      bits.push(away);
     }
     if (placedAt >= 0 && complete) bits.push(el('span', '', `Placed at set ${all.indexOf(points[placedAt]) + 1}`));
     const flat = points.some((row) => wonSet(ctx, row) == null);
@@ -1265,17 +1281,21 @@ function matchupSummary(ctx, rows) {
   const items = byOpponent(rows);
   if (!items.length) return [empty('No matchups yet.')];
   const enough = items.filter((row) => row.games >= FEW_GAMES && row.winRate != null);
-  const hardest = enough.sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, 5);
-  const out = [];
-  if (hardest.length) out.push(el('p', 'summary-unit', 'Lowest win rates · 10+ games'));
-  for (const row of hardest.length ? hardest : items.slice(0, 5)) {
-    const line = el('div', 'opponent-line');
+  const line = (row) => {
+    const item = el('div', 'opponent-line');
     const name = el('span');
     name.append(el('b', '', characterName(row.character)), el('small', '', `${fmt(row.games)} games`));
-    line.append(name, el('span', '', record(row.wins, row.losses)));
-    if (hardest.length) line.append(el('b', '', Math.round(row.winRate * 100) + '%'));
-    out.push(line);
-  }
+    item.append(name, el('span', '', record(row.wins, row.losses)));
+    if (row.winRate != null) item.append(el('b', '', Math.round(row.winRate * 100) + '%'));
+    return item;
+  };
+  const by = (side) => (a, b) => side * (a.winRate - b.winRate) || b.games - a.games;
+  const best = enough.filter((row) => row.winRate > 0.5).sort(by(-1)).slice(0, 3);
+  const worst = enough.filter((row) => row.winRate < 0.5).sort(by(1)).slice(0, 3);
+  const out = [];
+  for (const [title, list] of [['Best', best], ['Worst', worst]])
+    if (list.length) out.push(el('p', 'summary-unit', `${title} · ${FEW_GAMES}+ games`), ...list.map(line));
+  if (!out.length) out.push(...items.slice(0, 5).map(line));
   const every = link('Every matchup', `${ctx.path}/matchups`, 'rk-link rk-more-link');
   every.dataset.inPage = '';
   out.push(every);
@@ -1311,7 +1331,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=0dcdd5be1b');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=da20aa27da');
     if (panel.isConnected) playstyleTab(ctx.playstyle, view, ctx.cache);
   } catch {
     unavailable();

@@ -4,7 +4,7 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
 import { select } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=9befa9211d';
+import { FEW_GAMES, VIEWS, many, highlight } from '/assets/js/ranked-playstyle-views.mjs?v=7e1cf7548e';
 
 // "Since 16 Nov 2026", in the reader's own day; the year stays, since a count goes on past the new one.
 const since = (games) =>
@@ -76,7 +76,8 @@ export function playstyleTab(playstyle, view, cache) {
   answer.setAttribute('role', 'status');
   const filters = el('div', 'style-filters');
   const body = el('div');
-  panel.append(answer, filters, body);
+  const figures = el('div', 'style-numbers');
+  panel.append(answer, filters, figures, body);
   const foot = el('p', 'rk-foot', [
     'All characters · ' + gamesOf(playstyle.games) + ' counted', since(playstyle.games), 'Updated ' + shortDate(playstyle.updatedAt),
   ].filter(Boolean).join(' · '));
@@ -121,7 +122,7 @@ export function playstyleTab(playstyle, view, cache) {
       if (row.games.counted && row.games.counted < FEW_GAMES) sample.unshift('Small sample');
       const basis = el('p', 'style-sample', sample.join(' · '));
       answer.replaceChildren(title, basis);
-      if (row.games.counted) answer.append(...highlight(row, state));
+      figures.replaceChildren(...(row.games.counted ? highlight(row, state) : []));
     };
     if (!row.games.counted) {
       body.replaceChildren();

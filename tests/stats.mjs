@@ -187,7 +187,7 @@ async function checks(playerPage, parsePlayerRoute) {
   }
   choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
-  const count = find('.frame-top:is(summary) > :last-child').textContent.split('/')[1].trim();
+  const count = find('.frame-top:is(summary) > :last-child').textContent.split(' ')[0].trim();
   assert(find('.frame-list').closest('section').querySelector('.sec-note').innerText.startsWith(count + ' '),
     'Frame total must reflect the selected range');
   choose('Character', 'kazuya_mishima');
