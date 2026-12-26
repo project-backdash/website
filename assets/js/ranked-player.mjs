@@ -5,7 +5,6 @@
 // /player/Name-1234/set/<id>.
 // Parts the stats service does not send yet stay hidden until it does.
 import {
-  CHARACTERS,
   characterName,
   playerPath,
   setPath,
@@ -32,7 +31,6 @@ import {
   settling,
   unsure,
   nextBadge,
-  bar,
   lamps,
   isMe,
   setMe,
@@ -52,16 +50,11 @@ import {
   boardRow,
   tiered,
 } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
-import { pictures } from '/assets/js/ranked-art.mjs?v=f770214337';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=de2dd33f93';
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-const LINK_ICON =
-  '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.5 9.5l3-3M5 8L3.6 9.4a2.3 2.3 0 0 0 3.3 3.3L8.2 11.3M11 8l1.4-1.4a2.3 2.3 0 0 0-3.3-3.3L7.8 4.7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-const SHARE_ICON =
-  '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 10V2.5M5 5l3-3 3 3M3.5 8v5.5h9V8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 const FEW_GAMES = 10;
 
 const lower = (text) => (text === 'Yesterday' ? 'yesterday' : text);
@@ -178,17 +171,20 @@ export function playerPage(main, route, base) {
     const items = [
       ['overview', 'Overview', ctx.path],
       ['matchups', 'Matchups', `${ctx.path}/matchups`],
-      ['vs', 'Head to head', `${ctx.path}/vs`],
+      ['vs', 'Vs', `${ctx.path}/vs`],
     ];
     if (ctx.hasSets) items.splice(1, 0, ['sets', 'Sets', `${ctx.path}/sets`]);
-    if (ctx.playstyle !== null) items.push(['playstyle', 'Playstyle', `${ctx.path}/playstyle`]);
+    if (ctx.playstyle !== null) items.splice(-1, 0, ['playstyle', 'Playstyle', `${ctx.path}/playstyle`]);
+    const focused = tabs.contains(document.activeElement) && document.activeElement.getAttribute('href');
     tabs.replaceChildren(
       ...items.map(([id, title, href]) => {
         const tab = link(title, href, '');
+        if (id === 'vs') tab.setAttribute('aria-label', 'Vs · Head to head');
         if (id === ctx.route.view) tab.setAttribute('aria-current', 'page');
         return tab;
       }),
     );
+    if (focused) [...tabs.children].find((tab) => tab.getAttribute('href') === focused)?.focus({ preventScroll: true });
   }
   function drawView() {
     // The address of a playstyle nobody has is the player's page.
@@ -199,6 +195,8 @@ export function playerPage(main, route, base) {
     }
     const views = { overview, sets: setsTab, matchups: matchupsTab, vs: headToHeadTab, playstyle: playstyleView };
     const show = ctx.route.view === 'sets' && !ctx.hasSets ? overview : (views[ctx.route.view] ?? overview);
+    const current = tabs.querySelector('[aria-current]');
+    document.title = [name, current?.textContent, 'Project Backdash'].filter(Boolean).join(' | ');
     view.replaceChildren();
     show(ctx, view);
   }
@@ -216,6 +214,9 @@ export function playerPage(main, route, base) {
     ctx.route = next;
     drawTabs();
     drawView();
+    const current = tabs.querySelector('[aria-current]');
+    current?.focus({ preventScroll: true });
+    if (tabs.getBoundingClientRect().top < 56) window.scrollTo(0, 0);
   };
   root.addEventListener('click', (event) => {
     const anchor = event.target.closest?.('a[href]');
@@ -290,34 +291,30 @@ function hero(ctx) {
   const player = profile.player;
   const rating = profile.rating;
   const games = profile.characters.find((row) => row.character === rating?.character);
-  const box = el('section', 'rk-hero rk-panel');
-  box.setAttribute('aria-label', 'Player');
-  box.append(face(player.avatarCharacter, 120, { label: characterName(player.avatarCharacter) }));
-  heroArt(ctx.root, box, rating?.character, player.avatarCharacter);
-
-  const main = el('div', 'rk-hero-main');
-  const top = el('div', 'rk-hero-top');
-  top.append(el('span', 'rk-pill', seasonLabel(profile)));
-  if (own.position) top.append(el('span', 'rk-place', `#${fmt(own.position)} in All regions`));
+  const box = el('header', 'profile');
+  const main = el('div', 'identity');
   const title = el('h1', 'rk-hero-name');
   const nameText = el('span', 'rk-hero-text', player.name);
   title.append(nameText);
   if (player.tag) title.append(el('span', 'rk-hero-tag', `#${player.tag}`));
   fitName(box, title, nameText, player.name);
   const last = profile.recentSets?.[0]?.date ?? profile.ratingHistory[0]?.date;
-  const meta = [regionName(own.region), last ? `Last set ${lower(ago(last))}` : ''].filter(Boolean).join(' · ');
-  main.append(top, title);
-  if (meta) main.append(el('p', 'rk-hero-meta', meta));
+  main.append(title, el('p', '', [seasonLabel(profile), regionName(own.region)].filter(Boolean).join(' · ')));
+  box.append(main);
+  if (own.position) {
+    const place = link('', '/ranked/', 'standing');
+    place.append(el('b', '', `#${fmt(own.position)}`), el('span', '', 'Global'));
+    box.append(place);
+  }
 
-  const actions = el('div', 'rk-hero-actions');
+  const actions = el('div', 'profile-actions');
   const copy = el('button', 'rk-btn');
   copy.type = 'button';
-  copy.innerHTML = LINK_ICON;
   const copyText = el('span', '', 'Copy link');
   copy.append(copyText);
   copy.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(new URL(ctx.path, location.origin).href);
+      await navigator.clipboard.writeText(location.href);
       copyText.textContent = 'Link copied';
     } catch {
       copyText.textContent = 'Copy failed';
@@ -335,7 +332,6 @@ function hero(ctx) {
   if (profile.characters.some((row) => isPlaced(row) || isPlacing(row))) {
     const share = el('button', 'rk-btn');
     share.type = 'button';
-    share.innerHTML = SHARE_ICON;
     const shareText = el('span', '', 'Share');
     share.append(shareText);
     share.setAttribute('aria-haspopup', 'dialog');
@@ -351,108 +347,41 @@ function hero(ctx) {
     actions.append(share);
   }
   actions.append(copy, mine);
-  main.append(actions);
-  box.append(main);
-
-  const side = el('div', 'rk-hero-rank');
+  const rank = el('div', 'profile-rank');
+  const score = el('div', 'profile-score');
   if (placed(rating)) {
-    const image = plate(rating.rankId, { label: rating.rank });
-    if (image) side.append(image);
-    // Without its plate the rank stands over the MMR in display type, in its tier's colour.
-    else side.append(tiered(el('div', 'rk-hero-rankname', rating.rank), rating.rankId));
-    const mmr = el('div', 'rk-hero-mmr', fmt(rating.mmr));
-    // The ± and the still-settling mark stay together, so on a narrow phone they move under the number as one.
-    const rd = int(rating.rd) != null ? el('span', 'rk-rd', `± ${fmt(rating.rd)}`) : null;
-    if (rd) mmr.append(rd);
-    if (settling(rating.rd, table)) (rd ?? mmr).append(unsure());
-    const sub = `MMR with ${characterName(rating.character)}`;
-    side.append(mmr, el('div', 'rk-hero-sub', image ? `${rating.rank} · ${sub}` : sub));
-    const next = nextBadge(table, rating.rankId, rating.mmr);
-    if (next) {
-      const prog = el('div', 'rk-hero-prog');
-      prog.append(bar(next.share), el('span', '', `${fmt(next.need)} to ${next.name}`));
-      side.append(prog);
+    rank.append(tiered(el('b', '', rating.rank), rating.rankId));
+    const mmr = el('b', '', `${fmt(rating.mmr)} MMR`);
+    if (settling(rating.rd, table)) mmr.append(unsure());
+    score.append(mmr);
+    // The ranked record belongs to this character. Never divide its wins by the account's games.
+    const sets = own.wins != null && own.losses != null;
+    if (sets || games) {
+      const { wins, losses } = sets ? own : games;
+      const rate = sets ? pct(wins, losses) : games.winRate == null ? '–' : `${Math.round(games.winRate * 100)}%`;
+      const result = el('span', '', `${record(wins, losses)} ${sets ? 'sets' : 'games'}`);
+      if (wins + losses >= FEW_GAMES) result.append(` · ${rate} wins`);
+      score.append(result);
     }
-  } else if (rating) {
-    side.append(placingLine(rating, 'rk-hero-placing'));
-    side.append(el('div', 'rk-hero-sub', `With ${characterName(rating.character)}`));
-  }
-  if (side.childElementCount) box.append(side);
-
+  } else if (rating) rank.append(placingLine(rating, 'rk-hero-placing'));
+  else rank.append(el('b', '', 'Unranked'));
+  if (rating?.character) rank.append(el('span', '', characterName(rating.character)));
+  box.append(rank, score, actions);
+  if (last) actions.append(el('span', '', `Last set ${lower(ago(last))}`));
   if (placed(rating)) {
-    const stats = el('dl', 'rk-stats');
-    const tile = (label, value, small, className = '') => {
-      const item = el('div');
-      const dd = el('dd', className, value);
-      if (small) dd.append(el('small', '', small));
-      item.append(el('dt', 'rk-cap', label), dd);
-      stats.append(item);
-      return item;
+    // Today is local. The server's UTC fields can refer to a different day.
+    const showToday = (today) => {
+      if (today && (today.wins || today.losses))
+        actions.append(el('span', '', `Today ${record(today.wins, today.losses)} · ${signed(today.change)} MMR`));
     };
-    // Win rate counts sets as the board does: won over won and lost.
-    if (own.wins != null && own.losses != null) {
-      tile('Record', record(own.wins, own.losses), 'sets');
-      tile('Win rate', pct(own.wins, own.losses));
-    } else if (games) {
-      tile('Record', record(games.wins, games.losses), 'games');
-      tile('Win rate', games.winRate == null ? '–' : `${Math.round(games.winRate * 100)}%`, 'games');
-    }
-    if (int(rating.peakMmr) != null) tile('Peak', fmt(rating.peakMmr));
-    const todayTile = (today) =>
-      tile(
-        'Today',
-        signed(today.change),
-        today.wins + today.losses ? `${record(today.wins, today.losses)} sets` : 'no sets',
-        today.change > 0 ? 'rk-win' : today.change < 0 ? 'rk-loss' : '',
-      );
-    // The stats service's own day is UTC; the tile counts the reader's day, from the profile's latest rating rows
-    // or, when those do not reach back to midnight, from the character's history.
     const today = todayFrom(profile.ratingHistory, rating.character, !profile.ratingHistoryCursor);
-    if (today) todayTile(today);
-    else
-      ratingRows(ctx, rating.character).then(
-        (data) => {
-          const late = todayFrom(data.rows, rating.character, data.complete);
-          if (late) todayTile(late);
-        },
-        () => {},
-      );
-    box.append(stats);
+    if (today) showToday(today);
+    else ratingRows(ctx, rating.character).then(
+      (data) => showToday(todayFrom(data.rows, rating.character, data.complete)),
+      () => {},
+    );
   }
   return box;
-}
-
-// The select-screen render of the character the header's MMR is for (else the avatar's), facing the name from the
-// header's left edge. The stylesheet shows it from 900 px of column and under 600 px, and keeps the portrait between;
-// the picture is made only once the column is at a width that shows it, so it loads at once and a hidden one is
-// never fetched. One that fails to load leaves the portrait. A build without the art has no render: the header keeps
-// the chip.
-function heroArt(root, box, ...characters) {
-  const character = characters.find((id) => CHARACTERS.includes(id));
-  if (!character || !pictures.render) return;
-  const shows = () => {
-    const width = root.getBoundingClientRect().width;
-    return width >= 900 || width < 600;
-  };
-  const add = () => {
-    const image = el('img', 'rk-hero-art');
-    image.alt = characterName(character);
-    image.width = 672;
-    image.height = 720;
-    image.setAttribute('fetchpriority', 'high');
-    image.addEventListener('error', () => image.remove());
-    image.src = pictures.render(character);
-    box.append(image);
-  };
-  if (shows()) return add();
-  const watch = new ResizeObserver(() => {
-    if (!box.isConnected) watch.disconnect();
-    else if (shows()) {
-      watch.disconnect();
-      add();
-    }
-  });
-  watch.observe(root);
 }
 
 // A long name steps down in size until it fits on one line with its tag, so it never breaks inside a word. The
@@ -514,38 +443,44 @@ function placingLine(row, className) {
 
 function overview(ctx, view) {
   const { profile } = ctx;
-  view.append(ratingGraph(ctx));
-  view.append(section('Characters'), characterCards(ctx));
+  const lead = el('div', 'profile-columns');
+  const roster = el('section');
+  const latest = el('section');
+  lead.append(roster, latest);
+  view.append(lead);
+  roster.append(section('Characters'), characterTable(ctx));
   if (ctx.hasSets) {
+    const sets = profile.recentSets;
     const all = link('All sets', `${ctx.path}/sets`);
     all.dataset.inPage = '';
-    view.append(section('Recent sets', '', all));
-    const box = el('section', 'rk-sets rk-panel');
-    box.setAttribute('aria-label', 'Recent sets');
-    if (profile.recentSets.length) {
-      const head = el('div', 'rk-set-head rk-set-cols rk-cap');
-      head.append(
-        el('span', '', 'Result'),
-        el('span', '', 'You'),
-        el('span', '', 'Opponent'),
-        el('span', '', 'Games'),
-        el('span', 'rk-r', 'MMR'),
-        el('span'),
-      );
-      head.children[1].title = 'Your character';
-      box.append(head);
-      for (const set of profile.recentSets) box.append(...setRow(ctx, set));
-    } else box.append(empty('No rated sets yet.'));
-    view.append(box);
-  } else if (Array.isArray(profile.recentMatches)) {
-    view.append(section('Recent games'));
-    view.append(recentGames(profile.recentMatches.slice(0, 10)));
+    const n = sets.length;
+    latest.append(section(n ? `Last ${n} ${n === 1 ? 'set' : 'sets'}` : 'Recent sets', '', all));
+    if (n) {
+      const wins = sets.filter((set) => set.players[0].won).length;
+      const form = el('div', 'recent-form');
+      form.append(el('b', '', record(wins, n - wins)));
+      for (const set of [...sets].reverse()) {
+        const [mine, other] = set.players;
+        const path = setPath(mine.player, set.id);
+        const result = el(path ? 'a' : 'span', mine.won ? 'rk-win' : 'rk-loss', mine.won ? 'W' : 'L');
+        if (path) result.href = path;
+        result.title = `${shortDate(set.date)} · ${mine.won ? 'Win' : 'Loss'} ${setScore(set)} vs ${other.player.name}`;
+        result.setAttribute('aria-label', result.title);
+        form.append(result);
+      }
+      latest.append(form);
+      for (const set of sets.slice(0, 5)) latest.append(...setRow(ctx, set));
+    } else latest.append(empty('No rated sets yet.'));
+  } else {
+    latest.append(section('Recent games'), recentGames(profile.recentMatches.slice(0, 10)));
   }
+  if (profile.characters.some(placed)) view.append(ratingGraph(ctx));
+  if (!profile.characters.length && !profile.recentMatches.length && !profile.recentSets?.length) return;
   const two = el('div', 'rk-two');
   const left = el('div'),
     right = el('div');
-  left.append(section('Matchups', 'Games, all characters'));
-  right.append(section('Head to head', 'Games, most played opponents'));
+  left.append(section('Matchups', 'Games'));
+  right.append(section('Head to head', 'Games W–L'));
   const muBox = el('section', 'rk-panel');
   const hhBox = el('section', 'rk-panel');
   muBox.append(loading('Loading matchups'));
@@ -688,6 +623,7 @@ function ratingGraph(ctx) {
 
   let drawn = null;
   async function load() {
+    drawn = null;
     for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.character === character));
     holder.replaceChildren(loading('Loading the rating'));
     readout.replaceChildren();
@@ -719,12 +655,12 @@ function ratingGraph(ctx) {
   function paint() {
     if (!drawn) return;
     const { points, all, complete } = drawn;
-    const width = Math.max(300, Math.round(holder.clientWidth || panel.clientWidth - 44 || 900));
+    const width = Math.max(260, Math.round(holder.clientWidth || panel.clientWidth - 44 || 900));
     const phone = width < 560;
     const W = width,
-      H = phone ? 230 : 300,
+      H = phone ? 205 : 240,
       L = phone ? 4 : 8,
-      R = phone ? 66 : 96,
+      R = phone ? 80 : 104,
       T = 24,
       B = 30,
       fs = 13,
@@ -1091,68 +1027,42 @@ function wonSet(ctx, row) {
 
 // ---- Characters ----
 
-function characterCards(ctx) {
+function characterTable(ctx) {
   const { profile, table } = ctx;
-  const grid = el('section', 'rk-chars');
-  grid.setAttribute('aria-label', 'Characters');
+  if (!profile.characters.length) return empty('No characters yet.');
+  const list = el('div', 'roster');
+  const head = el('div', 'roster-row columns');
+  for (const label of ['Character', 'MMR', 'W–L', 'Win']) head.append(el('span', '', label));
+  list.append(head);
   for (const row of profile.characters) {
-    const card = el('article', 'rk-char rk-panel');
-    const top = el('div', 'rk-char-top');
-    const names = el('div');
     const setRec = setRecord(ctx, row);
-    const sets = int(row.ratedSets) ?? setRec?.sets ?? null;
-    names.append(
-      el('div', 'rk-char-name', characterName(row.character)),
-      el(
-        'div',
-        'rk-char-sets',
-        sets != null
-          ? `${fmt(sets)} ${sets === 1 ? 'set' : 'sets'}`
-          : `${fmt(row.games)} ${row.games === 1 ? 'game' : 'games'}`,
-      ),
-    );
-    top.append(face(row.character, 40), names);
-    card.append(top);
-    const recordText = setRec
-      ? `${record(setRec.wins, setRec.losses)} sets · ${pct(setRec.wins, setRec.losses)}`
-      : `${record(row.wins, row.losses)} games · ${row.winRate == null ? '–' : Math.round(row.winRate * 100) + '%'}`;
+    const { wins, losses } = setRec ?? row;
+    const sets = int(row.ratedSets) ?? setRec?.sets;
+    const games = sets == null ? `${fmt(row.games)} games` : `${fmt(sets)} sets`;
+    const rank = placed(row) ? row.rank : Number.isFinite(row.mmr) ? 'Placing' : 'Unranked';
+    const name = el('span');
+    name.append(el('b', '', characterName(row.character)), el('small', '', `${rank} · ${games}`));
+    const mmr = el('b', '', placed(row) ? fmt(row.mmr) : '–');
+    if (placed(row) && settling(row.rd, table)) mmr.append(unsure());
+    const rate = setRec ? pct(wins, losses) : row.winRate == null ? '–' : Math.round(row.winRate * 100) + '%';
+    const details = el('details', 'roster-item');
+    const summary = el('summary', 'roster-row');
+    summary.append(name, mmr, el('span', '', record(wins, losses)), el('span', '', wins + losses < FEW_GAMES ? '–' : rate));
+    const more = el('div', 'roster-more');
     if (placed(row)) {
-      const badge = tiered(el('div', 'rk-char-badge'), row.rankId);
-      const image = plate(row.rankId);
-      if (image) badge.append(image);
-      badge.append(row.rank);
-      const mmr = el('div', 'rk-char-mmr', fmt(row.mmr));
-      if (int(row.rd) != null) mmr.append(el('span', 'rk-rd', `± ${fmt(row.rd)}`));
-      if (settling(row.rd, table)) mmr.append(unsure());
-      const line = el('div', 'rk-char-line');
-      line.append(el('span', '', recordText));
-      if (int(row.peakMmr) != null) line.append(el('span', '', `Peak ${fmt(row.peakMmr)}`));
-      card.append(badge, mmr, line);
       const next = nextBadge(table, row.rankId, row.mmr);
-      if (next) card.append(bar(next.share), el('div', 'rk-char-next', `${fmt(next.need)} to ${next.name}`));
-    } else if (Number.isFinite(row.mmr)) {
-      card.append(placingLine(row, 'rk-char-placing'));
-      const line = el('div', 'rk-char-line');
-      line.append(
-        el(
-          'span',
-          '',
-          setRec
-            ? `${record(setRec.wins, setRec.losses)} sets so far`
-            : `${record(row.wins, row.losses)} games so far`,
-        ),
-      );
-      card.append(line);
-    } else {
-      card.append(el('div', 'rk-char-placing', 'No rated set yet'));
-      const line = el('div', 'rk-char-line');
-      line.append(el('span', '', `${record(row.wins, row.losses)} games`));
-      card.append(line);
-    }
-    grid.append(card);
+      if (int(row.rd) != null) more.append(el('span', '', `MMR ± ${fmt(row.rd)}`));
+      if (int(row.peakMmr) != null) more.append(el('span', '', `Peak ${fmt(row.peakMmr)}`));
+      if (next) more.append(el('span', '', `${fmt(next.need)} to ${next.name}`));
+    } else if (Number.isFinite(row.mmr)) more.append(placingLine(row, 'rk-hero-placing'));
+    else more.append(el('span', '', 'No rated set yet'));
+    if (wins + losses && wins + losses < FEW_GAMES)
+      more.append(el('span', '', `Small sample · ${rate} on ${record(wins, losses)} ${setRec ? 'sets' : 'games'}`));
+    if (setRec) more.append(el('span', '', `Games ${record(row.wins, row.losses)}`));
+    details.append(summary, more);
+    list.append(details);
   }
-  if (!profile.characters.length) grid.append(empty('No characters yet.'));
-  return grid;
+  return list;
 }
 
 // ---- Sets ----
@@ -1174,8 +1084,8 @@ function setRow(ctx, set) {
   const names = el('span', 'rk-n');
   names.append(el('b', '', other.player.name));
   if (other.player.tag) names.append(' ', el('span', 'rk-faint', `#${other.player.tag}`));
-  names.append(el('span', 'rk-sub', characterName(other.character)));
-  opp.append(face(other.character, 40), names);
+  names.append(el('span', 'rk-sub', `${characterName(mine.character)} vs ${characterName(other.character)}`));
+  opp.append(names);
   const games = el('span', 'rk-s-games');
   games.append(gameLetters(set));
   const delta = el('span', 'rk-s-delta');
@@ -1186,15 +1096,8 @@ function setRow(ctx, set) {
   );
   const more = el('span', 'rk-s-more');
   more.innerHTML = CHEVRON;
-  row.append(
-    res,
-    face(mine.character, 24, { label: characterName(mine.character), className: 'rk-s-mine' }),
-    opp,
-    games,
-    delta,
-    el('span', 'rk-s-when', ago(set.date)),
-    more,
-  );
+  row.className = 'result-row';
+  row.append(opp, res, delta, more);
 
   const detail = el('div', 'rk-set-detail');
   detail.hidden = true;
@@ -1205,6 +1108,7 @@ function setRow(ctx, set) {
     detail.append(item);
   };
   const roundText = rounds(set);
+  if (games.textContent) detail.append(games);
   if (roundText) fact('Rounds', roundText);
   for (const side of [mine, other])
     if (side.ratingChange)
