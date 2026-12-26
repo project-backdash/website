@@ -475,3 +475,55 @@ details[open] .frame-top b::before { transform: rotate(90deg); }
   .rk-landing .rk-board .rk-cols { grid-template-columns: 21px minmax(0,1fr) 54px 60px; }
   .rk-landing .rk-board .rk-cols .rk-wr { display: none; }
 }
+
+/* Public character and matchup pages */
+.wrap.ranked-stats { max-width: 978px; }
+.ranked-stats .ranked-filters { grid-template-columns: repeat(auto-fit, minmax(min(190px,100%),1fr)); gap: 10px 14px; margin-bottom: 4px; }
+.ranked-stats .ranked-field { font: 500 15px/1.35 var(--font-ui); letter-spacing: 0; color: var(--text-2); text-transform: none; }
+.ranked-stats .ranked-field[hidden] { display: none; }
+.ranked-stats .ranked-field :is(select,input) { font-size: 16px; min-height: 42px; border-color: #807376; }
+.ranked-stats .ranked-status { font-size: 14px; margin: 0 0 14px; }
+.stats-total { font-size: 17px; margin: 0; color: var(--text-2); }
+.stats-total b { font-size: 21px; color: var(--text-1); }
+.ranked-stats .panel { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+.ranked-stats .stats-total + .sec-head { margin-top: 28px; }
+.ranked-stats .ranked-content .sec-head { margin-bottom: 8px; }
+.ranked-stats .ranked-content .sec-head + .matchup-table { margin-top: 0; }
+.ranked-stats .ranked-content .more-link { color: var(--gold); }
+.ranked-stats .ranked-content a { text-underline-offset: 4px; }
+.ranked-stats .ranked-content a:hover { color: var(--gold); }
+.character-record { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.character-record b { font-size: 30px; color: var(--gold); }
+.character-record + .stats-total { margin: 4px 0 16px; }
+.rate-list { width: 100%; border-collapse: collapse; font-size: 17px; }
+.rate-list :is(td,th) { text-align: right; padding: 10px 6px; border-bottom: 1px solid var(--hairline); line-height: 1.35; }
+.rate-list thead th { font-size: 15px; font-weight: 600; color: var(--text-2); }
+.rate-list th[aria-sort] { color: var(--gold); }
+.rate-list th[aria-sort=descending]::after { content: " ↓"; }
+.rate-list th[aria-sort=ascending]::after { content: " ↑"; }
+.rate-list th:first-child { padding-left: 0; text-align: left; }
+.rate-list tr > :last-child { padding-right: 0; }
+.rate-list tbody th { position: relative; width: 60%; font-weight: 600; padding-right: 35%; }
+.rate-list th small { display: block; color: var(--text-2); font-size: 15px; font-weight: 400; }
+.rate-list tr:hover { background: var(--gold-wash); }
+.rate-list td { white-space: nowrap; }
+.rate-list td small { display: block; }
+.rate-track { position: absolute; top: calc(50% - 3px); left: 44%; right: 10px; }
+.rate-track i { height: 6px; display: block; background: var(--gold); }
+.daily summary { min-height: 44px; font-weight: 600; cursor: pointer; }
+.ranked-matrix { max-height: 68vh; overflow: auto; }
+.ranked-matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--band); }
+.ranked-matrix thead th:first-child { z-index: 3; }
+@media (max-width: 760px) {
+  .ranked-stats .ranked-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .rate-list tbody th { width: auto; padding-right: 6px; }
+  .rate-track { display: none; }
+  .rate-list :is(th,td) { padding-inline: 4px; font-size: 16px; }
+  .ranked-stats .tabs a { padding: 0; font-size: 15px; }
+  .ranked-stats .tabs { justify-content: space-between; gap: 0 6px; }
+}
+@media (max-width: 375px) {
+  .rate-list :is(th,td), .rate-list th small { font-size: 14px; padding-inline: 2px; }
+  .ranked-stats .tabs { gap: 0 8px; }
+  .ranked-stats .tabs a { font-size: 14px; }
+}

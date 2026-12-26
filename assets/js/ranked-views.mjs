@@ -2,11 +2,10 @@
 import { characterName, RANK_BANDS, CHARACTERS } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=9d2feca89b';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
-import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=acaf811ffd';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 import {
   el,
   table,
-  number,
   count,
   percent,
   note,
@@ -82,17 +81,18 @@ export function playersView(app) {
 
 export function matchupsView(app) {
   let band = app.band(),
-    character = app.params.get('character') || '',
+    character = CHARACTERS.includes(app.params.get('character')) ? app.params.get('character') : '',
     query = gameQuery(app.params),
     data,
-    initial = true;
+    initial = app.params.get('view') !== 'matrix';
   const characterFilter = select(
     'Your character',
-    [['', 'All characters'], ...characterOptions(CHARACTERS)],
+    [['', 'All matchups'], ...characterOptions(CHARACTERS)],
     character,
     (value) => {
       character = value;
       app.setParam('character', value);
+      app.setParam('view', value ? '' : 'matrix');
       render();
     },
   );
@@ -102,29 +102,22 @@ export function matchupsView(app) {
     const rows = data.rows.filter((row) => !character || row.character === character);
     if (!rows.length) return app.content.append(note('No Ranked games for this matchup yet.'));
     const games = rows.reduce((sum, row) => sum + row.games, 0);
-    app.content.append(
-      summaryFacts([
-        [character ? 'Games' : 'Character games', number(games)],
-        ['Character', character ? characterName(character) : 'All characters'],
-        ['Matchups', number(rows.length)],
-      ]),
-    );
-    if (character)
-      app.content.append(
-        metricBars(
-          `${characterName(character)} matchups`,
-          [...rows]
-            .sort((a, b) => (b.winRate ?? -1) - (a.winRate ?? -1))
-            .map((row) => ({
-              name: characterName(row.opponentCharacter),
-              url: '/stats/characters/?character=' + row.opponentCharacter,
-              value: row.winRate,
-              label: percent(row.winRate),
-              detail: `${number(row.wins)}W ${number(row.losses)}L${row.draws ? ` ${number(row.draws)}D` : ''} · ${count(row.games, 'game')}`,
-            })),
-        ),
-      );
-    else {
+    const summary = el('p', 'stats-total');
+    summary.append(el('b', '', character ? characterName(character) : 'All characters'),
+      ' · ' + count(games, character ? 'game' : 'character game') + ' · ' + count(rows.length, 'matchup'));
+    app.content.append(summary);
+    if (character) {
+      const { table, update } = matchupTable({
+        caption: characterName(character) + ' matchups',
+        href: (id) => {
+          const search = new URLSearchParams({ ...query, character: id });
+          if (band !== 'all') search.set('rankBand', band);
+          return '/stats/characters/?' + search;
+        },
+      });
+      update(rows);
+      app.content.append(table);
+    } else {
       const ids = [...new Set(data.rows.flatMap((row) => [row.character, row.opponentCharacter]))].sort((a, b) =>
         characterName(a).localeCompare(characterName(b)),
       );
@@ -139,7 +132,8 @@ export function matchupsView(app) {
             const cell = el('span', 'ranked-matchup', row ? percent(row.winRate) : '—');
             if (row) {
               cell.append(el('small', '', count(row.games, 'game')));
-              cell.dataset.result = row.winRate === null ? 'unknown' : row.winRate >= 0.5 ? 'positive' : 'negative';
+              if (row.games < FEW_GAMES) cell.append(el('small', 'few-note', 'Few games'));
+              else cell.dataset.result = row.winRate === null ? 'unknown' : row.winRate >= 0.5 ? 'positive' : 'negative';
             }
             return cell;
           }),
@@ -149,15 +143,13 @@ export function matchupsView(app) {
       matrix.classList.add('ranked-matrix');
       app.content.append(matrix);
     }
-    app.content.append(
-      note('Win rates exclude draws.'),
-    );
+
   };
   const load = () => {
     data = null;
     app.load('matchups', { rankBand: band, ...query }, (answer) => {
       data = answer;
-      if (initial && !character && matchMedia('(max-width: 599px)').matches && data.rows.length) {
+      if (initial && !character && data.rows.length) {
         character = [...data.rows].sort((a, b) => b.games - a.games || a.character.localeCompare(b.character))[0]
           .character;
         characterFilter.querySelector('select').value = character;

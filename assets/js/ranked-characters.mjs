@@ -1,19 +1,25 @@
 // <!-- check-allow: ranked -->
 import { characterName, RANK_BANDS, CHARACTERS, fetchRanked } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el, table, number, count, percent, note, select, characterOptions, section, utcDay } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
-import { plate, face } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
-import { artOn } from '/assets/js/ranked-art.mjs?v=f770214337';
+import { el, number, count, percent, note, select, characterOptions, section, utcDay } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { plate } from '/assets/js/ranked-kit.mjs?v=7d3bca512b';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=9d2feca89b';
-import { summaryFacts, metricBars, metricColumns, viewChoices } from '/assets/js/ranked-metrics.mjs?v=acaf811ffd';
+import { metricBars } from '/assets/js/ranked-metrics.mjs?v=acaf811ffd';
 import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=8f5625d3d1';
 
 export function charactersView(app) {
   let band = app.band(),
-    character = app.params.get('character') || '',
+    character = CHARACTERS.includes(app.params.get('character')) ? app.params.get('character') : '',
     query = gameQuery(app.params),
-    sort = app.params.get('sort') || 'games',
-    data,
-    activeView = Math.max(0, ['popularity', 'win-rate', 'table', 'characters'].indexOf(app.params.get('view')));
+    sort = app.params.get('sort') || (app.params.get('view') === 'win-rate' ? 'winRate' : 'games'),
+    data;
+  const choices = [['games', 'Most played'], ['pickRate', 'Pick rate'], ['winRate', 'Win rate'], ['name', 'Name']];
+  if (!choices.some(([key]) => key === sort)) sort = 'games';
+  const sortBy = select('Sort by', choices, sort, (value) => {
+    sort = value;
+    app.setParam('sort', sort);
+    render();
+  });
   const render = () => {
     if (!data) return;
     app.content.replaceChildren();
@@ -33,84 +39,13 @@ export function charactersView(app) {
       link.href = '/stats/characters/?' + search;
       return link;
     };
-    const popular = rows.reduce((a, b) => (a.games >= b.games ? a : b));
-    const rated = rows.filter((row) => row.winRate != null);
-    const strongest = rated.length ? rated.reduce((a, b) => (a.winRate >= b.winRate ? a : b)) : null;
-    const decided = (data.matchups || []).filter((row) => row.winRate != null).sort((a, b) => b.winRate - a.winRate);
-    app.content.append(
-      summaryFacts(
-        character
-          ? [
-              ['Games', number(data.games)],
-              ['Players', number(data.players)],
-              ['Win rate', percent(data.winRate), `${number(data.wins)}W ${number(data.losses)}L`],
-              ['Pick rate', percent(data.pickRate)],
-              ['Mains', percent(data.mainShare), count(data.mains, 'player')],
-              ['Median rank', data.medianRank],
-            ]
-          : [
-              ['Picks', number(data.totalPicks)],
-              ['Characters played', number(rows.length)],
-              ['Most picked', characterLink(popular.character), percent(popular.pickRate)],
-              ['Highest win rate', strongest ? characterLink(strongest.character) : '—', strongest ? `${percent(strongest.winRate)} · ${count(strongest.games, 'game')}` : 'No decided games'],
-            ],
-      ),
-    );
-    const statsTable = table(
-      character ? characterName(character) : 'Character stats',
-      ['Character', 'Games', 'Pick rate', 'Win rate'],
-      rows.map((row) => {
-        const link = el('a', '', characterName(row.character));
-        const search = new URLSearchParams({ ...query, character: row.character });
-        if (band !== 'all') search.set('rankBand', band);
-        link.href = '/stats/characters/?' + search.toString();
-        return [link, number(row.games), percent(row.pickRate), percent(row.winRate)];
-      }),
-      { numeric: [1, 2, 3] },
-    );
     if (!character) {
-      const chart = (field) => {
-        const title = field === 'pickRate' ? 'Character popularity' : 'Character win rates';
-        const chartRows = [...rows]
-            .map((row) => ({
-              name: characterName(row.character),
-              url: characterLink(row.character).href,
-              value: row[field],
-              label: percent(row[field]),
-              detail: count(row.games, 'game'),
-            }));
-        const panel = el('div', 'analytics-chart-content');
-        const mobile = metricBars(title, chartRows);
-        mobile.classList.add('analytics-mobile-bars');
-        panel.append(metricColumns(title, chartRows), mobile);
-        return panel;
-      };
-      const cards = el('ul', 'analytics-characters');
-      for (const row of rows) {
-        const item = el('li');
-        const link = characterLink(row.character);
-        link.className = 'analytics-character';
-        const symbol = el('span', 'analytics-character-symbol', characterName(row.character).charAt(0));
-        symbol.setAttribute('aria-hidden', 'true');
-        const info = el('span', 'analytics-character-info');
-        info.append(el('strong', '', characterName(row.character)), el('small', '', count(row.games, 'game')));
-        link.replaceChildren(symbol, info, el('span', 'analytics-character-rate', percent(row.winRate)));
-        item.append(link);
-        cards.append(item);
-      }
-      const { node: statsBox, body: panel } = section('Character statistics');
-      panel.classList.add('analytics-panel');
-      panel.append(note('Win rates exclude draws.'));
-      panel.append(viewChoices([
-          ['Popularity', chart('pickRate')],
-          ['Win rate', chart('winRate')],
-          ['Table', statsTable],
-          ['Characters', cards],
-        ], { initial: activeView, onChange: (index) => {
-          activeView = index;
-          app.setParam('view', ['popularity', 'win-rate', 'table', 'characters'][index]);
-        } }));
-      app.content.append(statsBox);
+      const summary = el('p', 'stats-total');
+      if (Number.isSafeInteger(data.totalPicks)) summary.append(el('b', '', count(data.totalPicks, 'pick')), ' · ');
+      summary.append(count(rows.length, 'character'));
+      app.content.append(summary);
+      const list = rates('Character records', rows, (row) => characterLink(row.character), sort);
+      app.content.append(list);
       const { node: distribution, body: distributionBody } = section('Rank distribution');
       distributionBody.classList.add('analytics-panel', 'analytics-distribution');
       const output = el('div', 'analytics-distribution-output', 'Loading…');
@@ -130,64 +65,40 @@ export function charactersView(app) {
     }
     if (character) {
       app.title.textContent = characterName(character);
-      // With the art off the page carries the character's chip beside its name, and the matchups each opponent's.
-      if (!artOn()) app.title.prepend(face(character, 56, { className: 'char-chip' }));
-      const opponent = (id) => {
-        if (artOn()) return characterName(id);
-        const who = el('span', 'cm-who');
-        who.append(face(id, 24), characterName(id));
-        return who;
-      };
-      const back = el('a', '', 'All characters');
-      back.href = '/stats/characters/';
-      app.content.prepend(back);
-      if (data.daily.length)
-        app.content.append(
-          table(
-            'Daily rates (UTC)',
-            ['Date', 'Games', 'Pick rate', 'Win rate'],
-            data.daily.map((row) => [utcDay(row.date), number(row.games), percent(row.pickRate), percent(row.winRate)]),
-            { numeric: [1, 2, 3] },
-          ),
-        );
+      const facts = el('div', 'character-record');
+      const result = el('b', '', percent(data.winRate));
+      facts.append(result, el('span', '', 'wins · ' + gameRecord(data) + ' · ' + count(data.games, 'game')));
+      if (data.games < FEW_GAMES) facts.append(el('span', 'few-note', 'Small sample'));
+      const sample = el('p', 'stats-total', [
+        percent(data.pickRate) + ' pick rate', count(data.players, 'player'),
+        count(data.mains, 'main') + (data.mainShare == null ? '' : ' (' + percent(data.mainShare) + ')'),
+        data.medianRank && 'Median rank ' + data.medianRank,
+      ].filter(Boolean).join(' · '));
+      app.content.append(facts, sample);
       if (data.matchups.length) {
         // The Matchups page, filtered to this character, is a click away from the section's head.
-        const head = el('div', 'sec sec-head');
+        const head = el('div', 'sec-head');
         const all = el('a', 'more-link', 'All matchups');
         const search = new URLSearchParams({ character, ...query });
         if (band !== 'all') search.set('rankBand', band);
-        all.href = `/stats/matchups/?${search}`;
-        head.append(el('h2', 'label-tab sec-tab', 'Matchups'), all);
-        app.content.append(
-          head,
-          summaryFacts(
-            decided.length
-              ? [
-                  ['Best matchup', characterLink(decided[0].opponentCharacter), percent(decided[0].winRate)],
-                  [
-                    'Toughest matchup',
-                    characterLink(decided.at(-1).opponentCharacter),
-                    percent(decided.at(-1).winRate),
-                  ],
-                ]
-              : [],
-          ),
-          table(
-            'Character matchups',
-            ['Opponent', 'Games', 'Win rate'],
-            data.matchups.map((row) => [opponent(row.opponentCharacter), number(row.games), percent(row.winRate)]),
-            { numeric: [1, 2] },
-          ),
-        );
+        all.href = '/stats/matchups/?' + search;
+        head.append(el('h2', 'label-tab', 'Matchups'), all);
+        const { table, update } = matchupTable({ href: (id) => characterLink(id).href });
+        update(data.matchups);
+        app.content.append(head, table);
       }
-      app.content.append(
-        note('Main: most-played character. Median rank: current ratings.'),
-      );
+      if (data.daily.length) {
+        const days = el('details', 'daily');
+        days.append(el('summary', '', 'Daily records (UTC)'),
+          rates('Daily records (UTC)', [...data.daily].reverse(), (day) => utcDay(day.date)));
+        app.content.append(days);
+      }
       characterPopulation(app, character, query.region);
     }
   };
   const load = () => {
     data = null;
+    sortBy.hidden = Boolean(character);
     app.title.textContent = character ? characterName(character) : 'Characters';
     app.load(
       character ? 'characters/' + encodeURIComponent(character) : 'characters',
@@ -210,21 +121,7 @@ export function charactersView(app) {
       app.setParam('character', value);
       load();
     }),
-    select(
-      'Sort by',
-      [
-        ['games', 'Most played'],
-        ['pickRate', 'Pick rate'],
-        ['winRate', 'Win rate'],
-        ['name', 'Name'],
-      ],
-      sort,
-      (value) => {
-        sort = value;
-        app.setParam('sort', value);
-        render();
-      },
-    ),
+    sortBy,
   );
   app.filters.append(
     gameFilters(app, (values) => {
@@ -237,4 +134,42 @@ export function charactersView(app) {
     } }),
   );
   load();
+}
+
+// Keep the exact record with the win rate. A draw is a game but not a decision.
+function gameRecord(row) {
+  return number(row.wins) + 'W ' + number(row.losses) + 'L' + (row.draws ? ' ' + number(row.draws) + 'D' : '');
+}
+
+function rates(title, rows, label, sort) {
+  const list = el('table', 'rate-list');
+  list.setAttribute('aria-label', title);
+  const head = list.createTHead().insertRow();
+  for (const [id, text] of [['name', sort ? 'Character' : 'Date'], ['games', 'Games'], ['pickRate', 'Pick'], ['winRate', 'Win']]) {
+    const th = el('th', '', text);
+    th.scope = 'col';
+    if (id === sort) th.setAttribute('aria-sort', id === 'name' ? 'ascending' : 'descending');
+    head.append(th);
+  }
+  const body = list.createTBody();
+  const key = sort === 'winRate' ? 'winRate' : 'pickRate';
+  const max = Math.max(...rows.map((row) => row[key] ?? 0));
+  for (const row of rows) {
+    const line = body.insertRow();
+    const name = el('th');
+    name.scope = 'row';
+    name.append(label(row), el('small', '', gameRecord(row)));
+    if (max && row[key] && !(key === 'winRate' && row.games < FEW_GAMES)) {
+      const bar = el('i');
+      bar.style.width = (100 * row[key] / max) + '%';
+      bar.setAttribute('aria-hidden', 'true');
+      const track = el('span', 'rate-track');
+      track.append(bar);
+      name.append(track);
+    }
+    const win = el('td', '', percent(row.winRate));
+    if (row.games && row.games < FEW_GAMES) win.append(el('small', 'few-note', 'Few games'));
+    line.append(name, el('td', '', number(row.games)), el('td', '', percent(row.pickRate)), win);
+  }
+  return list;
 }
