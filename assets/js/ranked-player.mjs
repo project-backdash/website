@@ -55,7 +55,8 @@ import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-const FEW_GAMES = 10;
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=d1d2695caf';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=5bc1696bd3';
 
 const lower = (text) => (text === 'Yesterday' ? 'yesterday' : text);
 const placed = (row) => isRankId(row?.rankId);
@@ -1072,7 +1073,7 @@ function characterTable(ctx) {
 function setRow(ctx, set) {
   const [mine, other] = set.players;
   const won = mine.won;
-  const row = el('button', 'rk-set rk-set-cols');
+  const row = el('button', 'result-row');
   row.type = 'button';
   row.setAttribute('aria-expanded', 'false');
   const res = el('span', 'rk-s-res');
@@ -1096,7 +1097,6 @@ function setRow(ctx, set) {
   );
   const more = el('span', 'rk-s-more');
   more.innerHTML = CHEVRON;
-  row.className = 'result-row';
   row.append(opp, res, delta, more);
 
   const detail = el('div', 'rk-set-detail');
@@ -1131,41 +1131,37 @@ function setRow(ctx, set) {
   return [row, detail];
 }
 
-// A compact set line. The portrait sits beside the opponent's name and shows their character; when a label
-// (a date, on head to head) takes the name's place, it shows the player's own character instead.
-function miniRow(ctx, set, label) {
+// A compact set line keeps both characters beside the score, even with the art off.
+function miniRow(set, label) {
   const [mine, other] = set.players;
-  const pictured = label ? mine : other;
   const href = setPath(mine.player, set.id);
-  const row = el(href ? 'a' : 'div', 'rk-mini');
+  const row = el(href ? 'a' : 'div', 'set-line');
   if (href) row.href = href;
-  const res = el('span');
-  res.append(
-    el('span', `rk-res ${mine.won ? 'rk-win' : 'rk-loss'}`, mine.won ? 'Win' : 'Loss'),
-    ' ',
-    el('span', 'rk-sc', setScore(set)),
-  );
   const who = el('span');
-  if (label) who.append(label);
-  else who.append(el('b', '', other.player.name), ' ', el('span', 'rk-faint', characterName(other.character)));
+  who.append(el('b', '', label || other.player.name),
+    el('small', '', `${characterName(mine.character)} vs ${characterName(other.character)}`));
+  const res = el('span');
+  res.append(el('b', mine.won ? 'rk-win' : 'rk-loss', mine.won ? 'Win' : 'Loss'), ' ', setScore(set));
   const change = mine.ratingChange?.change;
-  const delta = el('b', change > 0 ? 'rk-win' : change < 0 ? 'rk-loss' : '', change == null ? '' : signed(change));
-  const time = el('span', 'rk-faint', clock(set.date));
-  row.append(
-    res,
-    face(pictured.character, 24, { label: characterName(pictured.character) }),
-    who,
-    gameLetters(set),
-    delta,
-    time,
-  );
+  const when = el('span');
+  if (Number.isFinite(change))
+    when.append(el('b', change > 0 ? 'rk-win' : change < 0 ? 'rk-loss' : '', signed(change)));
+  when.append(el('small', '', clock(set.date)));
+  row.append(who, res, gameLetters(set), when);
   return row;
+}
+
+function characterFilter(ids, change) {
+  const filter = select('Character', [['', 'All characters'], ...characterOptions(ids)], '', change);
+  filter.className = 'sheet-select';
+  return filter;
 }
 
 function setsTab(ctx, view) {
   const { profile, base } = ctx;
-  const panel = el('section', 'rk-panel rk-tab-panel');
-  const filters = el('div', 'rk-filters');
+  const panel = el('section', 'player-list');
+  const filters = el('div', 'list-tools');
+  filters.append(el('h2', 'rk-h', 'Ranked sets'));
   const list = el('div');
   const more = el('button', 'rk-btn', 'Older sets');
   more.type = 'button';
@@ -1173,27 +1169,14 @@ function setsTab(ctx, view) {
   more.classList.add('rk-more-link');
   panel.append(filters, list, more);
   view.append(panel);
-  const chars = profile.characters.filter((row) => Number.isFinite(row.mmr));
-  let character = '',
-    cursor = null,
-    lastDay = null;
-  const chips = [['', 'All characters'], ...chars.map((row) => [row.character, characterName(row.character)])].map(
-    ([id, title]) => {
-      const chip = el('button', 'rk-chip');
-      chip.type = 'button';
-      if (id) chip.append(face(id, 24));
-      chip.append(title);
-      chip.addEventListener('click', () => {
-        character = id;
-        load(false);
-      });
-      chip.dataset.character = id;
-      return chip;
-    },
-  );
-  filters.append(...chips);
+  const ids = profile.characters.filter((row) => Number.isFinite(row.mmr)).map((row) => row.character);
+  let character = '', cursor = null, lastDay = null, generation = 0;
+  if (ids.length > 1) filters.append(characterFilter(ids, (id) => {
+    character = id;
+    load(false);
+  }));
   async function load(append) {
-    for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.character === character));
+    const current = ++generation;
     if (!append) {
       list.replaceChildren(loading('Loading sets'));
       lastDay = null;
@@ -1205,23 +1188,25 @@ function setsTab(ctx, view) {
         limit: 20,
         cursor: append ? cursor : null,
       });
+      if (current !== generation) return;
       if (!append) list.replaceChildren();
       for (const set of data.rows) {
         ctx.setsByDate.set(set.date, set);
         const day = dayLabel(set.date);
         if (day !== lastDay) list.append(el('p', 'rk-day', day));
         lastDay = day;
-        list.append(miniRow(ctx, set));
+        list.append(miniRow(set));
       }
       if (!list.childElementCount) list.append(empty('No rated sets here yet.'));
       cursor = data.nextCursor;
       more.hidden = !cursor;
     } catch (error) {
+      if (current !== generation) return;
       if (append && error.status === 400) return load(false);
       list.replaceChildren(empty('Sets are unavailable right now.'));
       more.hidden = true;
     } finally {
-      more.disabled = false;
+      if (current === generation) more.disabled = false;
     }
   }
   more.addEventListener('click', () => load(true));
@@ -1250,7 +1235,7 @@ function byOpponent(rows, character) {
     item.losses += row.losses;
     total.set(row.opponentCharacter, item);
   }
-  return [...total.values()].sort(
+  return [...total.values()].map((row) => ({ ...row, opponentCharacter: row.character, winRate: winShare(row) })).sort(
     (a, b) => b.games - a.games || characterName(a.character).localeCompare(characterName(b.character)),
   );
 }
@@ -1259,141 +1244,38 @@ const winShare = (row) => (row.wins + row.losses ? row.wins / (row.wins + row.lo
 function matchupSummary(ctx, rows) {
   const items = byOpponent(rows);
   if (!items.length) return [empty('No matchups yet.')];
+  const enough = items.filter((row) => row.games >= FEW_GAMES && row.winRate != null);
+  const hardest = enough.sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, 5);
   const out = [];
-  const enough = items.filter((row) => row.games >= FEW_GAMES && winShare(row) != null);
-  if (enough.length >= 2) {
-    const best = enough.reduce((a, b) => (winShare(b) > winShare(a) ? b : a));
-    const hardest = enough.reduce((a, b) => (winShare(b) < winShare(a) ? b : a));
-    const pair = el('div', 'rk-bw');
-    for (const [title, row] of [
-      ['Best', best],
-      ['Hardest', hardest],
-    ]) {
-      const box = el('div');
-      box.append(
-        el('span', 'rk-cap', title),
-        el('b', '', characterName(row.character)),
-        el('span', 'rk-faint', `${Math.round(winShare(row) * 100)}% · ${fmt(row.games)} games`),
-      );
-      pair.append(box);
-    }
-    out.push(pair);
+  if (hardest.length) out.push(el('p', 'summary-unit', 'Lowest win rates · 10+ games'));
+  for (const row of hardest.length ? hardest : items.slice(0, 5)) {
+    const line = el('div', 'opponent-line');
+    const name = el('span');
+    name.append(el('b', '', characterName(row.character)), el('small', '', `${fmt(row.games)} games`));
+    line.append(name, el('span', '', record(row.wins, row.losses)));
+    if (hardest.length) line.append(el('b', '', Math.round(row.winRate * 100) + '%'));
+    out.push(line);
   }
-  for (const row of items.slice(0, 6)) out.push(matchupLine(row));
-  out.push(el('p', 'rk-note', `Faded: under ${FEW_GAMES} games.`));
   const every = link('Every matchup', `${ctx.path}/matchups`, 'rk-link rk-more-link');
   every.dataset.inPage = '';
   out.push(every);
   return out;
 }
-function matchupLine(row) {
-  const share = winShare(row);
-  const line = el('div', 'rk-mu' + (row.games < FEW_GAMES ? ' is-few' : ''));
-  const name = el('span', 'rk-n', characterName(row.character));
-  name.append(el('small', '', fmt(row.games)));
-  const track = el('span', 'rk-dv');
-  track.setAttribute('aria-hidden', 'true');
-  if (share != null) {
-    const fill = el('i');
-    const width = Math.abs(share - 0.5) * 100;
-    fill.style.left = `${share >= 0.5 ? 50 : 50 - width}%`;
-    fill.style.width = `${width}%`;
-    track.append(fill);
-  }
-  line.append(
-    face(row.character, 24),
-    name,
-    track,
-    el('span', 'rk-p', share == null ? '–' : `${Math.round(share * 100)}%`),
-  );
-  return line;
-}
 
 function matchupsTab(ctx, view) {
-  const panel = el('section', 'rk-panel rk-tab-panel');
+  const panel = el('section', 'player-list');
   panel.append(loading('Loading matchups'));
   view.append(panel);
   matchupRows(ctx).then(
     (rows) => {
-      const mine = [...new Set(rows.map((row) => row.character))];
-      let character = '',
-        sort = ['games', -1];
-      const filters = el('div', 'rk-filters');
-      const chips = [['', 'All characters'], ...mine.map((id) => [id, characterName(id)])].map(([id, title]) => {
-        const chip = el('button', 'rk-chip');
-        chip.type = 'button';
-        if (id) chip.append(face(id, 24));
-        chip.append(title);
-        chip.dataset.character = id;
-        chip.addEventListener('click', () => {
-          character = id;
-          draw();
-        });
-        return chip;
-      });
-      filters.append(...chips);
-      const tableBox = el('table', 'rk-mtab');
-      const note = el('p', 'rk-note', `Games. Faded: under ${FEW_GAMES} games.`);
-      panel.replaceChildren(filters, tableBox, note);
-      const columns = [
-        ['character', ["Opponent's character", 'Opponent'], ''],
-        ['games', 'Games', 'rk-r'],
-        ['record', 'W–L', 'rk-r'],
-        ['share', 'Win', 'rk-r'],
-      ];
-      const value = {
-        character: (row) => characterName(row.character),
-        games: (row) => row.games,
-        record: (row) => row.wins - row.losses,
-        share: (row) => winShare(row) ?? -1,
-      };
-      function draw() {
-        for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.character === character));
-        const items = byOpponent(rows, character);
-        const [key, direction] = sort;
-        items.sort((a, b) => {
-          const left = value[key](a),
-            right = value[key](b);
-          return (typeof left === 'string' ? left.localeCompare(right) : left - right) * direction || b.games - a.games;
-        });
-        const head = el('thead');
-        const headRow = el('tr');
-        for (const [id, title, cls] of columns) {
-          const th = el('th', cls);
-          th.scope = 'col';
-          // A narrow table takes the short heading.
-          const button = el('button');
-          if (Array.isArray(title)) button.append(el('span', 'rk-long', title[0]), el('span', 'rk-short', title[1]));
-          else button.textContent = title;
-          button.type = 'button';
-          button.addEventListener('click', () => {
-            sort = [id, sort[0] === id ? -sort[1] : id === 'character' ? 1 : -1];
-            draw();
-          });
-          if (sort[0] === id) th.setAttribute('aria-sort', sort[1] > 0 ? 'ascending' : 'descending');
-          th.append(button);
-          headRow.append(th);
-        }
-        head.append(headRow);
-        const body = el('tbody');
-        for (const row of items) {
-          const tr = el('tr', row.games < FEW_GAMES ? 'is-few' : '');
-          const who = el('span', 'rk-who');
-          who.append(face(row.character, 24), el('span', 'rk-cn', characterName(row.character)));
-          const first = el('td', 'rk-mtab-who');
-          first.append(who);
-          tr.append(
-            first,
-            el('td', 'rk-r', fmt(row.games)),
-            el('td', 'rk-r', record(row.wins, row.losses)),
-            el('td', 'rk-r', winShare(row) == null ? '–' : `${Math.round(winShare(row) * 100)}%`),
-          );
-          body.append(tr);
-        }
-        tableBox.replaceChildren(head, body);
-        if (!items.length) tableBox.replaceChildren(el('caption', '', 'No games with this character yet.'));
-      }
-      draw();
+      if (!rows.length) return panel.replaceChildren(empty('No matchups yet.'));
+      const ids = [...new Set(rows.map((row) => row.character))];
+      const tools = el('div', 'list-tools');
+      tools.append(el('h2', 'rk-h', 'Matchups'));
+      const { table, update } = matchupTable({ player: true, caption: 'Games by opposing character' });
+      if (ids.length > 1) tools.append(characterFilter(ids, (id) => update(byOpponent(rows, id))));
+      panel.replaceChildren(tools, table);
+      update(byOpponent(rows));
     },
     () => panel.replaceChildren(empty('Matchups are unavailable right now.')),
   );
@@ -1443,13 +1325,14 @@ function rivalList(ctx, rows, teaser) {
       line.dataset.inPage = '';
     }
     const names = el('div');
-    names.append(el('b', '', row.opponent.name));
+    names.append(nameInto(el('b'), row.opponent.name));
     if (row.opponent.tag) names.append(' ', el('span', 'rk-faint', `#${row.opponent.tag}`));
     names.append(el('div', 'rk-faint', `Last met ${lower(ago(row.lastPlayedAt))}`));
-    line.append(face(row.opponent.avatarCharacter, 40), names, el('span', 'rk-sc', record(row.wins, row.losses)));
+    line.append(names, el('span', 'rk-sc', record(row.wins, row.losses)));
     return line;
   });
   if (teaser) {
+    out.unshift(el('p', 'summary-unit', 'Most played'));
     const every = link('Every opponent', `${ctx.path}/vs`, 'rk-link rk-more-link');
     every.dataset.inPage = '';
     out.push(every);
@@ -1467,15 +1350,16 @@ function headToHeadTab(ctx, view) {
     slash: false,
     onPick: (path) => ctx.go(`${ctx.path}/vs/${path.slice('/player/'.length)}`),
   });
-  pick.append(el('span', 'rk-cap', 'Opponent'), form);
+  pick.append(el('h2', 'rk-h', 'Head to head'), form);
   const body = el('div');
+  panel.classList.add('player-list');
   panel.append(pick, body);
   view.append(panel);
   const opponent = ctx.route.opponent;
   if (!opponent) {
     body.append(loading('Loading opponents'));
     opponents(ctx).then(
-      (rows) => body.replaceChildren(...rivalList(ctx, rows, false)),
+      (rows) => body.replaceChildren(el('p', 'summary-unit', 'Most played · Games W–L'), ...rivalList(ctx, rows, false)),
       () => body.replaceChildren(empty('Head to head is unavailable right now.')),
     );
     return;
@@ -1495,7 +1379,7 @@ function headToHeadTab(ctx, view) {
         games.rows.find(
           (item) =>
             item.opponent.tag === opponent.tag && item.opponent.name.toLowerCase() === opponent.name.toLowerCase(),
-        ) ?? games.rows[0];
+        );
       if (!row) return body.replaceChildren(empty(`No rated games against ${opponent.name} yet.`));
       const setRows = sets?.rows ?? [];
       for (const set of setRows) ctx.setsByDate.set(set.date, set);
@@ -1532,7 +1416,7 @@ function headToHeadTab(ctx, view) {
       fact('Last met', lower(ago(row.lastPlayedAt)));
       body.replaceChildren(vs, facts);
       for (const set of setRows)
-        body.append(miniRow(ctx, set, sameDay(set.date, Date.now()) ? 'Today' : shortDate(set.date)));
+        body.append(miniRow(set, sameDay(set.date, Date.now()) ? 'Today' : shortDate(set.date)));
     },
     (error) =>
       body.replaceChildren(

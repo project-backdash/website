@@ -213,3 +213,89 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
   .roster-row { padding: 8px 0; }
   .profile-columns { gap: 22px; }
 }
+
+/* Sets, opponents and matchups */
+.player-list { max-width: 830px; margin: 0 auto; }
+.list-tools, .rk-player .rk-h2h-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
+.sheet-select { display: grid; gap: 4px; color: var(--text-2); font-size: 15px; min-width: 0; max-width: 100%; }
+.sheet-select select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 6px;
+  border-radius: 3px;
+  border: 1px solid #807376;
+  color: var(--text-1);
+  background: var(--band);
+  font: 600 16px var(--font-ui);
+}
+.rk-player .rk-day { margin: 25px 0 4px; font: 600 16px/1.35 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--gold); }
+.rk-player .rk-h2h-pick .rk-search { flex: 1 1 240px; min-width: 0; }
+.rk-player .rk-h2h-pick .rk-search-box { height: 44px; }
+.rk-player .rk-h2h-vs .rk-side :is(b,a) { white-space: normal; overflow-wrap: anywhere; }
+.rk-player .set-line, .rk-player .rk-rival, .opponent-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 64px;
+  gap: 4px 16px;
+  padding: 10px 0;
+  text-decoration: none;
+  border-bottom: 1px solid var(--hairline);
+  line-height: 1.35;
+}
+.rk-player .set-line { grid-template-columns: minmax(0, 1fr) auto 84px 58px; }
+.rk-player .set-line > :last-child, .opponent-line > :last-child { text-align: right; }
+.rk-player .set-line:hover { background: var(--gold-wash); }
+.rk-player .set-line small, .opponent-line small, .rk-player .rk-rival .rk-faint, .summary-unit {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.summary-unit { margin: 0 0 6px; }
+.rk-player .set-line small, .opponent-line small { display: block; }
+.rk-player .rk-rival .rk-sc { font: 700 21px var(--font-ui); }
+.opponent-line:has(> :nth-child(3)) { grid-template-columns: minmax(0,1fr) auto 55px; }
+@container rk (max-width: 580px) {
+  .rk-player .set-line { grid-template-columns: minmax(0, 1fr) 78px 45px; gap: 2px 10px; }
+  .set-line > :first-child, .set-line > :last-child { grid-row: 1/3; }
+  .set-line > :last-child { grid-column: 3; }
+  .set-line > :nth-child(2), .set-line > :nth-child(3) { grid-column: 2; justify-self: end; }
+  .player-list .list-tools .sheet-select { flex: 1 1 180px; }
+}
+.matchup-table { border-collapse: collapse; width: 100%; font-size: 17px; }
+.matchup-table :is(td,th) { text-align: right; padding: 10px 6px; line-height: 1.35; border-bottom: 1px solid var(--hairline); }
+.matchup-table tbody tr:hover { background: var(--gold-wash); }
+.matchup-table th:first-child { padding-left: 0; text-align: left; font-weight: 600; }
+.matchup-table :is(th,td):last-child { padding-right: 0; }
+.matchup-table thead th { padding-block: 0; }
+.matchup-table button {
+  padding: 0;
+  min-height: 44px;
+  border: none;
+  color: var(--text-2);
+  background: none;
+  font: 600 16px var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.matchup-table th[aria-sort] button { color: var(--gold); }
+.matchup-table [aria-sort="ascending"] button::after { content: " ↑"; }
+.matchup-table [aria-sort="descending"] button::after { content: " ↓"; }
+.matchup-table td { white-space: nowrap; }
+.matchup-table tr.is-few .matchup-rate { color: var(--text-2); font-size: 15px; }
+.matchup-rate { position: relative; font-weight: 600; }
+.matchup-rate small { display: block; font-weight: 500; font-size: 13px; }
+.matchup-rate .rk-dv { display: none; }
+@media (min-width: 690px) {
+  .matchup-table .matchup-rate { width: 32%; }
+  .matchup-rate .rk-dv { display: block; position: absolute; left: 24px; right: 72px; top: calc(50% - 3px); background: var(--line); height: 6px; }
+  .matchup-rate .rk-dv::before { content: ""; position: absolute; left: 50%; top: -4px; height: 14px; width: 1px; background: var(--text-3); }
+  .matchup-rate .rk-dv i { position: absolute; height: 100%; top: 0; }
+  .matchup-rate .gain { background: var(--good); }
+  .matchup-rate .loss { background: var(--bad); }
+}
+@media (max-width: 430px) {
+  .matchup-table :is(td, th, button) { font-size: 15px; padding-inline: 3px; }
+  .matchup-table button { padding: 0; }
+}
