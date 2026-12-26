@@ -2,8 +2,8 @@
 // What a character's counts add up to: the four lines that say how the player plays, which moves get punished, which
 // punishes go by, what changes against each opponent, and what to practise. Counts in, words and numbers out: no page
 // here. Every line is worked out from the counts, so it holds for every player, and none is said from too few.
-import { characterName } from '/assets/js/ranked-data.mjs';
-import { BREAKS, ENDS, named, without } from '/assets/js/playstyle-data.mjs';
+import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
+import { BREAKS, ENDS, named, without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
 
 const HANDFUL = 10;
 const FEW = 30;

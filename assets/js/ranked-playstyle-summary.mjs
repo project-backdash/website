@@ -2,11 +2,11 @@
 // The Playstyle tab's first view, and the strip of it on the Overview. Against everyone: how the player plays in four
 // lines, what to practise, what already works, and what changes against each opponent beside the ranked record. Against
 // one opponent it is the sheet to read before a set. Every value is set as text, never as markup.
-import { characterName } from '/assets/js/ranked-data.mjs';
-import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs';
-import { meter, parts, percent, sideBar } from '/assets/js/playstyle-charts.mjs';
-import { changes, lines, mostlyAgainst, practise, sideOf, works } from '/assets/js/playstyle-read.mjs';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs';
+import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
+import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { meter, parts, percent, sideBar } from '/assets/js/playstyle-charts.mjs?v=3aa31b84dd';
+import { changes, lines, mostlyAgainst, practise, sideOf, works } from '/assets/js/playstyle-read.mjs?v=51fb708094';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=19741fa851';
 
 const TABS = { offense: 'Offense', defense: 'Defense', movement: 'Movement' };
 const TOP_OPPONENTS = 10;

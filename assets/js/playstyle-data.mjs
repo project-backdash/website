@@ -1,7 +1,7 @@
 // <!-- check-allow: ranked -->
 // <!-- check-allow: profiles -->
 // A player's playstyle file: the moves, throws, throw breaks, block punishes, movement and choices after a block counted
-// with each character, and again against each opponent's character. The format is in docs/PLAYSTYLE-DATA.md.
+// with each character, and again against each opponent's character.
 import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 
 export const BREAKS = ['1', '2', '1+2'];
