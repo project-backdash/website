@@ -1,7 +1,10 @@
 // <!-- check-allow: ranked -->
-// What a character's counts add up to: the four lines that say how the player plays, which moves get punished, which
-// punishes go by, what changes against each opponent, and what to practise. Counts in, words and numbers out: no page
-// here. Every line is worked out from the counts, so it holds for every player, and none is said from too few.
+// What a character's counts add up to: what the player leads with, the three questions every guess has to pass, what
+// changes against each opponent, and what to practise. Counts in, words and numbers out: no page here. Every line is
+// worked out from the counts, so it holds for every player, and none is said from too few.
+//
+// The three questions: a guess is only real when they can't see it in time, no single answer covers it, and being wrong
+// costs them. /guess/ is the long version.
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { BREAKS, ENDS, named, without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
 
@@ -14,7 +17,8 @@ const SURE = 3;
 const PACE = 0.25;
 const ROUNDS = 40;
 
-const total = (rows, key) => rows.reduce((sum, row) => sum + row[key], 0);
+const add = (values) => values.reduce((sum, value) => sum + value, 0);
+const total = (rows, key) => add(rows.map((row) => row[key]));
 const share = (part, of) => (of ? part / of : 0);
 const pct = (part, of) => `${Math.round(100 * share(part, of))}%`;
 const count = (value) => new Intl.NumberFormat('en-US').format(value);
@@ -50,15 +54,23 @@ export function turnOf(frames, choice) {
   return choice.startsWith('side') ? (frames > 0 ? 'Steps on own turn' : 'Steps out') : '';
 }
 
-// Each of the player's own moves that was blocked at −9 to +9: the frames it left and how often the player pressed on.
+// Each of the player's own moves that was blocked at −9 to +9: the frames it left, how often an attack or a throw
+// followed, and what came of those attacks.
 export function pressing(all, row) {
   const frames = new Map(all.moves.map((move) => [named(move), move.onBlock]));
   return row.movesOnBlock
-    .map((move) => ({ command: move.command, name: move.name, frames: frames.get(named(move)) ?? null, ...presses([move]) }))
+    .map((move) => ({
+      command: move.command,
+      name: move.name,
+      frames: frames.get(named(move)) ?? null,
+      chances: move.chances,
+      attacks: move.attack + move.throw,
+      ...outcome(move.attacks),
+    }))
     .filter(({ frames: left, chances }) => left !== null && Math.abs(left) < 10 && chances >= HANDFUL)
     .sort((a, b) => b.chances - a.chances);
 }
-const rate = ({ presses: part, chances }) => part / chances;
+const rate = ({ attacks, chances }) => attacks / chances;
 // Two moves that leave the same frames and are followed in the least alike way, or null where none stand out.
 export function twins(moves) {
   let best = null;
@@ -67,26 +79,37 @@ export function twins(moves) {
     for (const b of enough.slice(at + 1)) {
       if (a.frames !== b.frames) continue;
       const off = Math.abs(rate(a) - rate(b));
-      if (off < 0.3 || Math.abs(apart(a.presses, a.chances, b.presses, b.chances)) < SURE) continue;
+      if (off < 0.3 || Math.abs(apart(a.attacks, a.chances, b.attacks, b.chances)) < SURE) continue;
       if (!best || off > best.off) best = { off, pair: rate(a) >= rate(b) ? [a, b] : [b, a] };
     }
   return best?.pair ?? null;
 }
-// The move most often pressed on after without the turn, where that is the usual choice after it.
-export const leak = (moves) =>
-  moves
-    .filter((move) => move.frames < 0 && move.chances >= FEW && rate(move) >= 0.55)
-    .sort((a, b) => b.presses - a.presses)[0] ?? null;
+// The attack stopped before it came out most often, after one blocked move: at least 1 time in 5. `open` is how slow an
+// attack can be and still stop it, at the delay it usually has.
+export function stopped(all, row) {
+  let worst = null;
+  for (const move of pressing(all, row))
+    for (const { command, results, open } of row.movesOnBlock.find((each) => named(each) === named(move)).attacks) {
+      const of = ended(results);
+      if (of < FEW || results.interrupted < of * 0.2 || (worst && results.interrupted <= worst.part)) continue;
+      worst = { move, command, open, part: results.interrupted, of };
+    }
+  return worst;
+}
 
 // How many of an attack's uses the file knows the end of.
 export const ended = (results) => (results ? ENDS.reduce((sum, end) => sum + results[end], 0) : 0);
 // How often an attack landed, and how often it was stopped before it came out.
 export const landed = (results) => results.counter + results.hit + results.traded;
-// The attacks after one blocked move, added up.
-export const outcome = (attacks) => {
+// Some attacks, added up.
+const outcome = (attacks) => {
   const known = attacks.map(({ results }) => results).filter(Boolean);
-  const add = (read) => known.reduce((sum, results) => sum + read(results), 0);
-  return { of: add(ended), landed: add(landed), interrupted: add((results) => results.interrupted) };
+  return {
+    of: add(known.map(ended)),
+    landed: add(known.map(landed)),
+    blocked: total(known, 'blocked'),
+    interrupted: total(known, 'interrupted'),
+  };
 };
 // What attacking without the turn comes to: for all of it, and for each blocked move, most interrupted first.
 export function gambles(all, row) {
@@ -108,6 +131,123 @@ export function jabs(all, row) {
   });
   if (!plain || plain.frames === null || better.frames === null || plain.blocked + better.blocked < HANDFUL) return null;
   return { plain, better, all: plain.blocked + better.blocked };
+}
+
+// ---- Can they see it? ----
+
+// A guess they expect gets blocked. A move is followed by an attack as a habit where that is at least every second time.
+// `tells` is whether those attacks clearly get blocked more than the rest: not every player's do.
+const isHabit = (move) => rate(move) >= 0.5;
+export function expected(moves) {
+  const [habit, rest] = [true, false].map((want) => {
+    const some = moves.filter((move) => isHabit(move) === want);
+    return { blocked: total(some, 'blocked'), of: total(some, 'of') };
+  });
+  if (habit.of < FEW || rest.of < FEW) return null;
+  return { habit, rest, tells: apart(habit.blocked, habit.of, rest.blocked, rest.of) >= SURE };
+}
+export const blockedBy = ({ habit, rest, tells }) =>
+  tells
+    ? `Where an attack is the habit, ${pct(habit.blocked, habit.of)} get blocked. Where it isn’t, ${pct(rest.blocked, rest.of)}.`
+    : `${pct(habit.blocked + rest.blocked, habit.of + rest.of)} of attacks after a blocked move get blocked.`;
+// What the player does next, as one of three plans. Being hit first is no plan.
+const PLANS = [
+  ['Attacks', ['attack', 'throw']],
+  ['Moves', ['sidestepLeft', 'sidestepRight', 'sidewalkLeft', 'sidewalkRight', 'backdash', 'waveDash']],
+  ['Guards', ['block', 'duck']],
+];
+// The two blocked moves that give the next action away most: the same plan at least 7 times in 10.
+function tells(row, moves) {
+  const found = moves
+    .filter(({ chances }) => chances >= FEW)
+    .map((move) => {
+      const step = row.movesOnBlock.find((each) => named(each) === named(move));
+      const plans = PLANS.map(([, keys]) => add(keys.map((key) => step[key])));
+      return { move, plans, of: add(plans), plan: plans.indexOf(Math.max(...plans)) };
+    });
+  // How often each plan comes over all of them: the further a move is from that, the more it tells.
+  const usual = PLANS.map((_, at) => share(add(found.map(({ plans }) => plans[at])), total(found, 'of')));
+  return found
+    .filter(({ plans, of, plan }) => plans[plan] >= of * 0.7)
+    .map((each) => ({ ...each, more: each.plans[each.plan] - each.of * usual[each.plan] }))
+    .sort((a, b) => b.more - a.more)
+    .slice(0, 2);
+}
+// "Attacks after f+1, moves after 1,1".
+const habitsIn = (told) =>
+  PLANS.map(([name], at) => [name, told.filter(({ plan }) => plan === at).map(({ move }) => called(move))])
+    .filter(([, after]) => after.length)
+    .map(([name, after], at) => `${at ? name.toLowerCase() : name} after ${list(after)}`)
+    .join(', ');
+// The three moves that show it: those that tell the most, then what an attack follows least and most.
+function showing(told, moves) {
+  const enough = moves.filter(({ chances, of }) => chances >= FEW && of >= HANDFUL);
+  const [least] = enough.filter((move) => !isHabit(move)).sort((a, b) => rate(a) - rate(b));
+  const picked = new Set(told.map(({ move }) => move).filter((move) => enough.includes(move)));
+  if (least && ![...picked].some((move) => !isHabit(move))) picked.add(least);
+  for (const move of enough) if (picked.size < 3 && isHabit(move)) picked.add(move);
+  return [...picked].slice(0, 3).sort((a, b) => rate(b) - rate(a));
+}
+
+// ---- Can one answer cover it? ----
+
+// The lows of each character met so far, from public move lists: beside throws, all that a standing guard does not stop.
+const LOWS = {
+  devil_jin: 'd+4|d+3|d/b+2|d/b+3|d/b+4|FC 3|FC 4|FC d/f+4|Hell Sweep|f,n,d,d/f+4|f,n,d,d/f+4,4|f,n,d,d/f+3|u+4,4|1+4,2,d+4|f,n,d,d/f+1,4|d/f+1+2,2|f,F+3,1,3',
+  nina_williams: 'd+4|d+3|d/b+3|d/b+4|FC 3|FC 4|FC d/f+4|SS+4|d,d/f+4|d+3,2|d+3,4|d+4,1|d/b+4,3|3,3|3,3,2|4,3|4,3,2|1,4,3|1,2,1,4|d/f+1,2,1,4|d/f+3,2,1,4|d/f+3,2,d+3|u/f+4,3|b+3,4,4|u/f,d+3',
+  heihachi_mishima: 'd+4|d+3|d/b+2|d/b+3|d/b+4|FC 3|FC 4|FC d/f+4|d,d/f+4|d/f+2+3|Hell Sweep|f,n,d,d/f+3|f,n,d,d/f+4|f,n,d,d/f+4,4|f,n,d,d/f+4,n,4|f,n,d,d/f+4,n,1|f,n,d,d/f+4,4,4',
+  kazuya_mishima: 'd+4|d+3|d/b+3|d/b+4|FC 3|FC 4|FC d/f+4|Hell Sweep|f,n,d,d/f+4|f,n,d,d/f+4,4|f,n,d,d/f+4,1|1,2,4|u+4,4|b,b+2,2|f,n,d,d/f+1,4|b+3,1,4',
+  ganryu: 'd/f+3|d+2|d+3|d/b+2|d/b+3|d/b+4|d/f+2+3|FC d+1|FC 3|FC 4|FC 1+2|FC d/f+3|d+2,2',
+  paul_phoenix: 'd+4|d+3|d/b+3|d/b+4|FC 3|FC 4|FC d/f+1+2|SS+3|b+4|qcf+1+2|1,4|2,d+3|f+2,d+3|d+1,4|d+4,2|f,F+2,2|qcb+3',
+};
+// Tells whether an attack is a low, by its command or its name; null for a character without a list.
+export function lowsOf(character) {
+  const lows = LOWS[character]?.split('|');
+  return lows ? (attack) => lows.includes(attack) : null;
+}
+// The attacks on the player's own turn, at +1 to +9 after a block either way: lows, throws and the rest, and how often
+// they landed. What comes out of a wave dash is not known. Beside it, the same shares while the opponent is down.
+export function covers(all, row) {
+  const low = lowsOf(all.character);
+  if (!low || !row.movement) return null;
+  const own = [...row.afterBlocked, ...row.afterBlocking].filter(({ frames }) => frames > 0 && frames < 10);
+  const attacks = own.flatMap((step) => step.attacks);
+  const [lows, rest] = [true, false].map((want) => {
+    const some = attacks.filter(({ command }) => low(command) === want);
+    return { uses: total(some, 'uses'), ...outcome(some) };
+  });
+  // Each low added up, for the one that lands most.
+  const each = [...new Set(attacks.map(({ command }) => command).filter(low))].map((command) => ({
+    command,
+    ...outcome(attacks.filter((attack) => attack.command === command)),
+  }));
+  const throws = total(own, 'throw');
+  const thrown = new Set(row.throws.map(named));
+  const over = row.moves.filter((move) => thrown.has(named(move)) || low(move.command) || low(move.name));
+  return {
+    lows,
+    rest,
+    throws,
+    of: lows.uses + rest.uses + throws,
+    best: each.filter(({ of }) => of >= HANDFUL).sort((a, b) => b.landed / b.of - a.landed / a.of)[0] ?? null,
+    okizeme: { open: total(over, 'okizeme'), of: total(row.moves, 'okizeme') },
+  };
+}
+
+// ---- Does being wrong cost? ----
+
+// Both ways: the free punishes taken, big and small, and how often a block of the player's own move at −10 or worse got
+// them hit back.
+export function costs(row) {
+  const free = punishes(row);
+  const worst = row.afterBlocked?.at(-1);
+  if (!free) return null;
+  const { launch } = free;
+  return {
+    big: { part: launch.taken, of: launch.chances },
+    small: { part: free.taken - launch.taken, of: free.chances - launch.chances },
+    given: { part: worst?.hit ?? 0, of: worst?.chances ?? 0 },
+  };
 }
 
 // ---- The gap ----
@@ -199,14 +339,14 @@ export const launches = (character) => character in LAUNCHERS;
 // From here on a launcher is fast enough, as in the last row of the block punishes.
 const LAUNCH_FROM = -15;
 
-// The opponents' moves at −15 or worse that the player blocked, and what came back: a launcher that landed in time, any
-// other punish, an attack that was too late or did not reach, or none.
-export function punishBook(all, row) {
+// The opponents' moves at `from` or worse that the player blocked, and what came back: a launcher that landed in time,
+// any other punish, an attack that was too late or did not reach, or none.
+export function punishBook(all, row, from = LAUNCH_FROM) {
   const launch = LAUNCHERS[all.character] ?? [];
   return (row === all ? all.opponents : [row])
     .flatMap(({ character, movesBlocked }) =>
       movesBlocked.filter(({ outOfReach }) => !outOfReach).map((move) => {
-        const landed = (attacks) => attacks.reduce((sum, { results }) => sum + (results?.punish ?? 0), 0);
+        const landed = (attacks) => add(attacks.map(({ results }) => results?.punish ?? 0));
         const launched = landed(move.attacks.filter(({ command }) => launch.includes(command)));
         const punished = landed(move.attacks);
         return {
@@ -224,7 +364,7 @@ export function punishBook(all, row) {
         };
       }),
     )
-    .filter(({ frames, blocked }) => frames !== null && frames <= LAUNCH_FROM && blocked >= 5)
+    .filter(({ frames, blocked }) => frames !== null && frames <= from && blocked >= 5)
     .sort((a, b) => b.blocked - a.blocked);
 }
 
@@ -236,13 +376,15 @@ export function sideOf(right, of) {
   const toRight = right * 2 >= of;
   return { side: toRight ? 'right' : 'left', part: toRight ? right : of - right };
 }
+
+// ---- What changes against one opponent ----
+
+// How one-sided the sidesteps are against each opponent, from the most to the right to the most to the left.
 export const sidesByOpponent = (all) =>
   all.opponents
     .filter(({ movement, games }) => movement && games.counted >= FEW_GAMES && steps(movement) >= FEW)
     .map(({ character, movement }) => ({ character, right: movement.sidesteps.right, of: steps(movement) }))
     .sort((a, b) => b.right / b.of - a.right / a.of);
-
-// ---- What changes against one opponent ----
 
 const PACES = [
   ['Backdashes a round', (moved) => moved.backdashes],
@@ -300,174 +442,246 @@ export function mostlyAgainst({ wins, losses, rival }) {
   return `${rival.games >= games ? 'only' : 'mostly'} against ${rival.name}`;
 }
 
-// ---- The four lines ----
+// ---- What the player leads with, and the three questions ----
 
-// `view` is the tab with the counts behind a line; `moves`, `turn`, `free` or `sides` is what its picture shows.
-export function lines(all) {
-  const out = [];
+// The five most used moves, for the picture of them.
+export function lead(all) {
   const used = total(all.moves, 'neutral');
   const top = [...all.moves].sort((a, b) => b.neutral - a.neutral).slice(0, 5);
-  if (used >= FEW && top.length > 1) {
-    const fists = (name) => total(all.moves.filter((move) => move.name === name), 'neutral');
-    const [electric, both] = [fists('EWGF'), fists('EWGF') + fists('WGF')];
-    const lead = called(top[0]);
-    // Only Devil Jin's two fists are told apart for certain.
-    const sure = all.character === 'devil_jin' && both >= FEW;
-    const name = lead === 'EWGF' ? (sure ? 'electrics' : 'wind god fists') : ['1', '2'].includes(lead) ? 'jabs' : nameOf(top[0]);
+  if (used < FEW || top.length < 2) return null;
+  const fists = (name) => total(all.moves.filter((move) => move.name === name), 'neutral');
+  const [electric, both] = [fists('EWGF'), fists('EWGF') + fists('WGF')];
+  const first = called(top[0]);
+  // Only Devil Jin's two fists are told apart for certain.
+  const sure = all.character === 'devil_jin' && both >= FEW;
+  const name = first === 'EWGF' ? (sure ? 'electrics' : 'wind god fists') : ['1', '2'].includes(first) ? 'jabs' : nameOf(top[0]);
+  return {
+    view: 'offense',
+    title: `Leads with ${name}`,
+    text: sure
+      ? `${pct(electric, both)} of wind god fists come out electric.`
+      : `${first} is ${pct(top[0].neutral, used)} of neutral moves, then ${called(top[1])} at ${pct(top[1].neutral, used)}.`,
+    moves: top.map((move) => ({ label: called(move), uses: move.neutral, of: used, onBlock: move.onBlock })),
+  };
+}
+
+// The answers to the three questions: a title, the sentence behind it, the tab with the counts, and what its
+// picture shows. One is left out where there is too little to answer it.
+export function questions(all, row = all) {
+  const out = [];
+  const moves = row.movesOnBlock ? pressing(all, row) : [];
+  const [told, guard] = [tells(row, moves), expected(moves)];
+  const see = showing(told, moves);
+  if (see.length > 1 && guard)
     out.push({
       view: 'offense',
-      title: `Leads with ${name}`,
-      text: sure
-        ? `${pct(electric, both)} of wind god fists come out electric.`
-        : `${lead} is ${pct(top[0].neutral, used)} of neutral moves, then ${called(top[1])} at ${pct(top[1].neutral, used)}.`,
-      moves: top.map((move) => ({ label: called(move), uses: move.neutral, of: used, onBlock: move.onBlock })),
+      title: habitsIn(told) || 'No plain habits',
+      text: blockedBy(guard),
+      see,
     });
-  }
-  const turn = turns(all)?.blocked;
-  if (turn && turn.minus.chances >= FEW && turn.plus.chances >= FEW) {
-    const [own, not] = [share(turn.plus.presses, turn.plus.chances), share(turn.minus.presses, turn.minus.chances)];
-    const worst = leak(pressing(all, all));
-    const title =
-      not >= 0.35
-        ? own >= 0.65 ? 'Keeps attacking' : 'Attacks out of turn'
-        : own >= 0.65
-          ? not < 0.2 ? 'Plays by the frames' : 'Keeps the turn'
-          : own < 0.45 ? 'Backs off when blocked' : 'Picks when to press on';
+  const cover = covers(all, row);
+  if (cover && cover.of >= 2 * FEW) {
+    const { lows, rest, throws, of } = cover;
+    const often = (lows.uses + throws) / of;
     out.push({
       view: 'offense',
-      title,
+      title: often < 0.1 ? 'Rarely goes low on own turn' : often < 0.2 ? 'Goes low now and then' : 'Mixes in lows and throws',
       text:
-        `Presses on after ${pct(turn.minus.presses, turn.minus.chances)} of blocks at minus` +
-        (worst ? `, and ${pct(worst.presses, worst.chances)} after ${called(worst)} (${signed(worst.frames)}).` : '.'),
-      turn,
+        lows.of >= HANDFUL && rest.of >= FEW
+          ? `On own turn lows land ${pct(lows.landed, lows.of)}, highs and mids ${pct(rest.landed, rest.of)}.`
+          : `${pct(rest.uses, of)} of attacks on own turn can be blocked standing.`,
+      cover,
     });
   }
-  const free = punishes(all);
-  if (free && free.chances >= FEW) {
-    const rate = free.taken / free.chances;
+  const cost = costs(row);
+  if (cost && cost.big.of + cost.small.of >= FEW) {
+    const [big, small] = [cost.big, cost.small].map(({ part, of }) => share(part, of));
     out.push({
       view: 'defense',
-      title: rate >= 0.6 ? 'Takes punishes' : rate >= 0.4 ? 'Takes some punishes' : 'Lets punishes go',
-      text: `${count(free.taken)} of ${count(free.chances)} chances taken after a block.`,
-      free,
-    });
-  }
-  if (all.movement && steps(all.movement) >= FEW) {
-    const by = sidesByOpponent(all);
-    const [most, least] = [by[0], by.at(-1)];
-    const wide = by.length > 1 && most.right / most.of - least.right / least.of >= 0.35;
-    const whole = { character: null, right: all.movement.sidesteps.right, of: steps(all.movement) };
-    const { side, part } = sideOf(whole.right, whole.of);
-    const said = ({ character, right, of }) => `${pct(right, of)} against ${characterName(character)}`;
-    out.push({
-      view: 'movement',
-      title: wide ? 'Steps by matchup' : part / whole.of >= 0.6 ? `Steps ${side}` : 'Steps both ways',
-      text: wide ? `Goes right ${said(most)}, ${said(least)}.` : `${pct(part, whole.of)} of ${count(whole.of)} sidesteps go ${side}.`,
-      // The most one-sided opponents of each side.
-      sides: wide ? (by.length <= 4 ? by : [by[0], by[1], by.at(-2), by.at(-1)]) : [whole],
+      title:
+        big >= 0.6 && small >= 0.6 ? 'Makes them pay' : big < 0.5 && small < 0.4 ? 'Lets punishes go' : small < 0.4 ? 'Lets small punishes go' : 'Takes some punishes',
+      text: `Punishes ${pct(cost.big.part, cost.big.of)} of blocks at −15 or worse and ${pct(cost.small.part, cost.small.of)} at −10 to −14.`,
+      cost,
     });
   }
   return out;
 }
+// The four for the strip on the Overview.
+export const lines = (all) => [lead(all), ...questions(all)].filter(Boolean);
 
 // ---- What to practise, and what already works ----
 
 const moveOf = (entry, one) => `${one ? '' : `${characterName(entry.character)}'s `}${nameOf(entry)}`;
 
-// The most frequent first, by times a game, so a rare problem never outranks a common one. `row` can be one opponent's.
-export function practise(all, row, book) {
-  const out = [];
-  const one = row !== all;
+// Free damage first, since it needs no read, and the most frequent of it on top. Then the attack that gets stopped, what a
+// standing guard covers and the habit that gets blocked. Then the rest by times a game. Each has `often`, times a game, or `part` of
+// `of`. `row` can be one opponent's.
+const MOST = 6;
+export function practise(all, row) {
+  const byGame = (items) => items.filter(Boolean).sort((a, b) => b.often - a.often);
+  return [
+    ...byGame([freePunishes(all, row), ownPunishes(all, row)]),
+    ...[lateAttack(all, row), goLow(all, row), habit(all, row)].filter(Boolean),
+    ...byGame([outOfTurn(all, row), plainJabs(all, row), throwsIn(row)]),
+  ].slice(0, MOST);
+}
+
+function freePunishes(all, row) {
   const free = punishes(row);
-  // The launch punishes, or every punish where there were too few of those to judge.
-  const [from, { taken, chances }] = free && free.launch.chances < FEW ? ['−10', free] : ['−15', free?.launch ?? {}];
-  if (free && chances >= FEW && taken / chances < 0.7) {
-    const missed = chances - taken;
-    // The move that went without a launcher most often.
-    const [worst] = launches(all.character)
-      ? book.filter(({ blocked, launched }) => blocked >= HANDFUL && launched / blocked < 0.5)
-          .sort((a, b) => b.blocked - b.launched - (a.blocked - a.launched))
-      : [];
-    const late = free.answers !== null && free.answers - free.taken / free.chances >= 0.25;
-    out.push({
-      view: 'defense',
-      often: missed / free.games,
-      title: late ? 'Punish faster' : 'Punish more',
-      text:
-        `${count(missed)} of ${count(chances)} blocks at ${from} or worse went unpunished.` +
-        (late ? ` An attack followed ${Math.round(100 * free.answers)}% of blocks at −10 or worse, so many came too late.` : ''),
-      start: worst ? `Start with ${moveOf(worst, one)} (${signed(worst.frames)}): launched ${count(worst.launched)} of ${count(worst.blocked)} times.` : '',
-    });
+  if (!free || free.chances < FEW || free.taken / free.chances >= 0.7) return null;
+  const missed = free.chances - free.taken;
+  const small = missed - (free.launch.chances - free.launch.taken);
+  const late = free.answers !== null && free.answers - free.taken / free.chances >= 0.25;
+  // The blocked move that goes unpunished most often.
+  const [worst] = punishBook(all, row, -10)
+    .filter(({ blocked, punished }) => blocked >= HANDFUL && punished / blocked < 0.5)
+    .sort((a, b) => b.blocked - b.punished - (a.blocked - a.punished));
+  return {
+    free: true,
+    view: 'defense',
+    often: missed / free.games,
+    title: late ? 'Punish faster' : 'Punish more',
+    text:
+      `${count(missed)} of ${count(free.chances)} blocks at −10 or worse went unpunished, ${count(small)} of them at −10 to −14.` +
+      (late ? ` An attack followed ${Math.round(100 * free.answers)}% of the time, so many were too slow or too late.` : ''),
+    start: worst
+      ? `Start with ${moveOf(worst, row !== all)} (${signed(worst.frames)}): punished ${count(worst.punished)} of ${count(worst.blocked)} times${worst.usual ? `, mostly with ${worst.usual.command}` : ''}.`
+      : '',
+  };
+}
+
+function ownPunishes(all, row) {
+  const moves = prices(row, all);
+  const hits = total(moves, 'hit');
+  if (!row.movement || hits < HANDFUL) return null;
+  const top = [];
+  for (const move of moves) {
+    if (top.length === 3 || move.hit < 5 || total(top, 'hit') >= hits * 0.66) break;
+    top.push(move);
   }
-  const costs = prices(row, all);
-  const hits = total(costs, 'hit');
-  if (row.movement && hits >= HANDFUL) {
-    const top = [];
-    for (const move of costs) {
-      if (top.length === 3 || move.hit < 5 || total(top, 'hit') >= hits * 0.66) break;
-      top.push(move);
-    }
-    // The last hit of a string is the easiest to hold back; where that would save little, the single move that costs most.
-    const endings = finishes(all, row);
-    const spare = total(endings, 'hit');
-    const single = top.find(({ uses, hit }) => uses >= HANDFUL && hit <= uses);
-    if (total(top, 'hit') >= HANDFUL)
-      out.push({
-        view: 'offense',
-        often: total(top, 'hit') / row.movement.games,
-        title: 'Get punished less',
-        text: `${list(top.map(called))} ${top.length > 1 ? 'are' : 'is'} ${pct(total(top, 'hit'), hits)} of the ${count(hits)} times a blocked move got hit back.`,
-        start:
-          spare >= HANDFUL
-            ? `Start with strings: ${count(spare)} came after one that could have stopped a hit earlier${endings[0].hit < spare ? `, ${count(endings[0].hit)} of them ${endings[0].command}` : ''}.`
-            : single
-              ? `Start with ${called(single)}${single.frames === null ? '' : ` (${signed(single.frames)})`}: hit back on ${count(single.hit)} of ${count(single.uses)} uses.`
-              : '',
-      });
-  }
-  // Pressing on at minus is only a problem where it is stopped more often than it lands.
+  if (total(top, 'hit') < HANDFUL) return null;
+  // The last hit of a string is the easiest to hold back; where that would save little, the single move that costs most.
+  const endings = finishes(all, row);
+  const spare = total(endings, 'hit');
+  const single = top.find(({ uses, hit }) => uses >= HANDFUL && hit <= uses);
+  return {
+    free: true,
+    view: 'offense',
+    often: total(top, 'hit') / row.movement.games,
+    title: 'Get punished less',
+    text: `${list(top.map(called))} ${top.length > 1 ? 'are' : 'is'} ${pct(total(top, 'hit'), hits)} of the ${count(hits)} times a blocked move got hit back.`,
+    start:
+      spare >= HANDFUL
+        ? `Start with strings: ${count(spare)} came after one that could have stopped a hit earlier${endings[0].hit < spare ? `, ${count(endings[0].hit)} of them ${endings[0].command}` : ''}.`
+        : single
+          ? `Start with ${called(single)}${single.frames === null ? '' : ` (${signed(single.frames)})`}: hit back on ${count(single.hit)} of ${count(single.uses)} uses.`
+          : '',
+  };
+}
+
+// Lows on the player's own turn, where they are rare and land more than the rest.
+function goLow(all, row) {
+  const cover = covers(all, row);
+  if (!cover || cover.of < 100 || cover.lows.of < HANDFUL) return null;
+  const { lows, rest, throws, of, best } = cover;
+  if (lows.uses + throws >= of * 0.1 || lows.landed / lows.of - share(rest.landed, rest.of) < 0.15) return null;
+  return {
+    view: 'offense',
+    part: lows.uses,
+    of,
+    title: 'Go low more on own turn',
+    text: `Lows land ${pct(lows.landed, lows.of)} there (${count(lows.landed)} of ${count(lows.of)}), highs and mids ${pct(rest.landed, rest.of)}.`,
+    start: best ? `Start with ${best.command}: ${count(best.landed)} of ${count(best.of)} landed.` : '',
+  };
+}
+
+// The blocked move after which the opponent has learnt to guard: an attack nearly always follows and many get blocked.
+// Where hardly any of them is a low or a throw, that is the way past the guard.
+function habit(all, row) {
+  const [worst] = pressing(all, row)
+    .filter((move) => move.of >= FEW && rate(move) >= 0.7 && move.blocked >= move.of * 0.35)
+    .sort((x, y) => y.blocked - x.blocked);
+  if (!worst) return null;
+  const { attacks, throw: throws } = row.movesOnBlock.find((move) => named(move) === named(worst));
+  const said = { view: 'offense', part: worst.blocked, of: worst.of, title: `Mix up after ${called(worst)}` };
+  const text = `An attack follows ${pct(worst.attacks, worst.chances)} of the time and ${pct(worst.blocked, worst.of)} get blocked.`;
+  const low = lowsOf(all.character);
+  const lows = low ? total(attacks.filter(({ command }) => low(command)), 'uses') : null;
+  if (lows !== null && lows + throws < worst.attacks * 0.1)
+    return { ...said, text, start: `Throw or go low: only ${count(lows + throws)} of ${count(worst.attacks)} were a throw or a low.` };
+  // Another attack that already lands more there than the usual one.
+  const known = attacks
+    .map(({ command, results }) => ({ command, of: ended(results), part: results ? landed(results) : 0 }))
+    .filter(({ of }) => of >= HANDFUL);
+  const [other] = known.filter(({ of, part }) => part / of >= known[0].part / known[0].of + 0.15).sort((x, y) => y.part / y.of - x.part / x.of);
+  return {
+    ...said,
+    text,
+    start: other
+      ? `${other.command} landed ${count(other.part)} of ${count(other.of)} there, ${known[0].command} ${count(known[0].part)} of ${count(known[0].of)}.`
+      : `${worst.frames > 0 ? 'Step or wait' : 'Back off'} sometimes.`,
+  };
+}
+
+// The attack that gets stopped most often after one blocked move.
+function lateAttack(all, row) {
+  const late = stopped(all, row);
+  if (!late) return null;
+  const slowest = gap(late.open);
+  return {
+    view: 'offense',
+    part: late.part,
+    of: late.of,
+    title: `${nameOf(all.moves.find(({ command }) => command === late.command) ?? { command: late.command, name: '' })} gets stopped after ${called(late.move)}`,
+    text: slowest ? `At its usual delay, ${slowest}.` : '',
+  };
+}
+
+// Attacking at minus is only a problem where it is stopped more often than it lands.
+function outOfTurn(all, row) {
   const risk = gambles(all, row);
-  if (row.movement && risk.interrupted >= HANDFUL && risk.interrupted > risk.landed) {
-    const [worst] = risk.moves.filter(({ of }) => of >= HANDFUL);
-    out.push({
-      view: 'offense',
-      often: risk.interrupted / row.movement.games,
-      title: 'Press on less at minus',
-      text: `${count(risk.interrupted)} of ${count(risk.of)} attacks at minus were interrupted and ${count(risk.landed)} landed.`,
-      start: worst ? `Start with ${called(worst)} (${signed(worst.frames)}): ${count(worst.interrupted)} of ${count(worst.of)} interrupted.` : '',
-    });
-  }
+  if (!row.movement || risk.interrupted < HANDFUL || risk.interrupted <= risk.landed) return null;
+  const [worst] = risk.moves.filter(({ of }) => of >= HANDFUL);
+  return {
+    view: 'offense',
+    often: risk.interrupted / row.movement.games,
+    title: 'Press on less at minus',
+    text: `${count(risk.interrupted)} of ${count(risk.of)} attacks at minus were interrupted and ${count(risk.landed)} landed.`,
+    start: worst ? `Start with ${called(worst)} (${signed(worst.frames)}): ${count(worst.interrupted)} of ${count(worst.of)} interrupted.` : '',
+  };
+}
+
+function plainJabs(all, row) {
   const jab = jabs(all, row);
-  if (row.movement && jab && jab.all >= FEW && jab.plain.blocked >= jab.all / 4) {
-    const { plain, better } = jab;
-    const [next] = plain.move.attacks;
-    const same = next && better.move?.attacks.find(({ command }) => command === next.command);
-    out.push({
-      view: 'offense',
-      often: plain.blocked / row.movement.games,
-      title: `Make the jab ${better.command}`,
-      text:
-        `${count(plain.blocked)} of ${count(jab.all)} blocked single jabs were ${plain.command} (${signed(plain.frames)}), not ${better.command} (${signed(better.frames)}).`,
-      start: same && next.open > same.open && next.open >= JAB ? `An i${next.open} attack stops ${next.command} after ${plain.command}. After ${better.command} ${same.open >= JAB ? `it takes i${same.open}` : 'nothing does'}.` : '',
-    });
-  }
+  if (!row.movement || !jab || jab.all < FEW || jab.plain.blocked < jab.all / 4) return null;
+  const { plain, better } = jab;
+  const [next] = plain.move.attacks;
+  const same = next && better.move?.attacks.find(({ command }) => command === next.command);
+  return {
+    view: 'offense',
+    often: plain.blocked / row.movement.games,
+    title: `Make the jab ${better.command}`,
+    text: `${count(plain.blocked)} of ${count(jab.all)} blocked single jabs were ${plain.command} (${signed(plain.frames)}), not ${better.command} (${signed(better.frames)}).`,
+    start: same && next.open > same.open && next.open >= JAB ? `An i${next.open} attack stops ${next.command} after ${plain.command}. After ${better.command} ${same.open >= JAB ? `it takes i${same.open}` : 'nothing does'}.` : '',
+  };
+}
+
+function throwsIn(row) {
   const held = Object.values(row.throwBreaks);
   const [grabbed, broke, late, wrong] = ['chances', 'broke', 'late', 'wrong'].map((key) => total(held, key));
-  if (grabbed >= HANDFUL && broke / grabbed < 0.7) {
-    const through = grabbed - broke;
-    const [button, worst] = BREAKS.map((key) => [key, row.throwBreaks[key]])
-      .filter(([, each]) => each.chances >= HANDFUL)
-      .sort((a, b) => a[1].broke / a[1].chances - b[1].broke / b[1].chances)[0] ?? [];
-    out.push({
-      view: 'defense',
-      often: through / row.games.counted,
-      // Too late and the wrong button are two different things to work on.
-      title: late >= 1.5 * wrong ? 'Break throws sooner' : wrong >= 1.5 * late ? 'Read throws better' : 'Break more throws',
-      text: `${count(through)} of ${count(grabbed)} got through: ${count(late)} with the right button too late, ${count(wrong)} with the wrong one.`,
-      start: worst ? `Start with ${button} throws: ${count(worst.broke)} of ${count(worst.chances)} broken.` : '',
-    });
-  }
-  return out.sort((a, b) => b.often - a.often);
+  if (grabbed < HANDFUL || broke / grabbed >= 0.7) return null;
+  const through = grabbed - broke;
+  const [button, worst] = BREAKS.map((key) => [key, row.throwBreaks[key]])
+    .filter(([, each]) => each.chances >= HANDFUL)
+    .sort((a, b) => a[1].broke / a[1].chances - b[1].broke / b[1].chances)[0] ?? [];
+  return {
+    view: 'defense',
+    often: through / row.games.counted,
+    // Too late and the wrong button are two different things to work on: one was read, the other guessed.
+    title: late >= 1.5 * wrong ? 'Break throws sooner' : wrong >= 1.5 * late ? 'Read throws better' : 'Break more throws',
+    text: `${count(through)} of ${count(grabbed)} got through: ${count(late)} with the right button too late, ${count(wrong)} with the wrong one.`,
+    start: worst ? `Start with ${button} throws: ${count(worst.broke)} of ${count(worst.chances)} broken.` : '',
+  };
 }
 
 export function works(all, row, book) {
@@ -495,5 +709,9 @@ export function works(all, row, book) {
   );
   if (held.chances >= HANDFUL && held.broke / held.chances >= 0.5)
     put('defense', `Breaks ${button} throws`, held.broke, held.chances, 'Broken. A blind guess gets one in three.');
+  // Lows and throws over a downed opponent, who then has to guess.
+  const over = one ? null : covers(all, row)?.okizeme;
+  if (over && over.of >= 100 && over.open >= over.of * 0.15)
+    put('offense', 'Goes low in okizeme', over.open, over.of, 'Lows and throws while the opponent is down, so standing guard is a guess.');
   return out;
 }

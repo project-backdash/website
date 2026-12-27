@@ -1,0 +1,23 @@
+/* guess.css: "Tekken is a fight over who has to guess" (/guess/). Builds on site.css and resurrection.css, and every
+   colour is one of their tokens. The page has the sections and panels of the other text pages; this is its figures and
+   the list at the end. */
+.guess-fig { max-width: 430px; margin: 20px 0 22px; }
+.guess-fig svg { display: block; width: 100%; height: auto; }
+.guess-fig figcaption { margin-top: 8px; color: var(--text-2); font-size: var(--fs-2); line-height: 1.4; }
+.guess-fig text { fill: var(--text-1); font: 600 17px var(--font-ui); }
+.guess-fig .g-note { fill: var(--text-2); font-size: 14.5px; font-weight: 400; }
+.guess-fig .g-in { fill: var(--text-1); font-size: 14.5px; font-weight: 500; }
+.guess-fig .g-in2 { font-size: 14.5px; }
+.g-gold, .g-dot { fill: var(--gold); }
+.g-way { stroke: var(--gold); stroke-width: 2; }
+.g-stand { fill: rgba(233, 238, 237, 0.13); }
+.g-duck { fill: rgba(233, 238, 237, 0.3); }
+.g-ask { fill: rgba(244, 182, 63, 0.4); }
+.g-mark { stroke: var(--gold); stroke-width: 2.5; }
+.g-grid { stroke: rgba(233, 238, 237, 0.14); stroke-width: 1; }
+.g-mid { stroke: var(--verm-500); stroke-width: 2.5; }
+.g-low { stroke: var(--text-1); stroke-width: 2.5; }
+.guess-measure { margin: 0; }
+.guess-measure dt { color: var(--text-1); font-weight: 600; }
+.guess-measure dd { margin: 2px 0 var(--s-4); }
+.guess-measure dd:last-child { margin-bottom: 0; }

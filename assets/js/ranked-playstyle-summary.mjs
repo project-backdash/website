@@ -1,16 +1,20 @@
 // <!-- check-allow: ranked -->
-// The Playstyle tab's first view, and the strip of it on the Overview. Against everyone: how the player plays in four
-// lines, what to practise, what already works, and what changes against each opponent beside the ranked record. Against
-// one opponent it is the sheet to read before a set. Every value is set as text, never as markup.
+// The Playstyle tab's first view, and the strip of it on the Overview: what the player leads with, the three questions
+// every guess has to pass, what to practise, what already works, and what changes against each opponent beside the ranked
+// record. Against one opponent it is the sheet to read before a set. Every value is set as text, never as markup.
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
-import { meter, parts, percent, sideBar } from '/assets/js/playstyle-charts.mjs?v=3aa31b84dd';
-import { changes, lines, mostlyAgainst, practise, sideOf, works } from '/assets/js/playstyle-read.mjs?v=51fb708094';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=19741fa851';
+import { meter, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=1e9a3a45c7';
+import {
+  called, changes, costs, covers, lead, lines, mostlyAgainst, practise, pressing, questions, sideOf, sidesByOpponent, works,
+} from '/assets/js/playstyle-read.mjs?v=7ef9d5cc76';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=ef94ace19a';
 
 const TABS = { offense: 'Offense', defense: 'Defense', movement: 'Movement' };
 const TOP_OPPONENTS = 10;
 const TOP_CHANGES = 3;
+const FEW = 30;
+const HANDFUL = 10;
 
 function button(className, text, press) {
   const node = el('button', className, text);
@@ -19,106 +23,154 @@ function button(className, text, press) {
   return node;
 }
 
-// ---- The four lines ----
+// ---- What the player leads with ----
 
-// Rows of a small chart: what it is, its bar and its number.
-function rows(items) {
-  const list = el('ul', 'ps-rows');
-  for (const [name, bar, number] of items) {
+// The five most used moves, as circles like the ones on the map.
+function leadBlock({ title, text, moves }, open) {
+  const most = Math.max(...moves.map(({ uses }) => uses));
+  const five = el('ol', 'ps-five');
+  for (const { label, uses, of, onBlock } of moves) {
     const item = el('li');
-    item.append(el('span', '', name), bar, el('b', '', number));
-    list.append(item);
+    const circle = el('b', onBlock > 0 ? 'is-plus' : '', percent(uses, of));
+    circle.style.setProperty('--size', Math.sqrt(uses / most).toFixed(3));
+    item.append(circle, el('span', '', label));
+    five.append(item);
   }
-  return list;
+  const line = el('p', '', `${text} `);
+  line.append(button('ps-more', TABS.offense, () => open('offense')));
+  const words = el('div');
+  words.append(section(title), line);
+  const box = el('section', 'ps-lead');
+  box.setAttribute('aria-label', title);
+  box.append(words, five);
+  return box;
 }
+
+// ---- The three questions ----
+
+// A small table: what it is with its counts under it, how often as a bar and a number, and what came of it where that
+// has a heading. The mark on a bar is everyone else.
+function rows([what, after], items) {
+  const node = el('table', 'ps-rows');
+  const top = el('tr');
+  for (const title of ['', what, ...(after ? [after] : [])]) {
+    const cell = el(title ? 'th' : 'td', '', title);
+    if (title) cell.scope = 'col';
+    top.append(cell);
+  }
+  const head = el('thead');
+  head.append(top);
+  const body = el('tbody');
+  for (const { name, under, kind, part, of, other, result } of items) {
+    const line = el('tr');
+    const cell = el('th', '', name);
+    cell.scope = 'row';
+    cell.append(el('small', '', under));
+    const often = el('td');
+    const bar = meter(part / of, other && other.of >= HANDFUL ? other.part / other.of : undefined);
+    bar.classList.add(`is-${kind}`);
+    often.append(bar, el('b', '', percent(part, of)));
+    line.append(cell, often);
+    if (after) {
+      const came = el('td', result?.of >= HANDFUL && result.of < FEW ? 'is-few' : '');
+      came.append(el('b', '', result?.of >= HANDFUL ? percent(result.part, result.of) : '–'));
+      line.append(came);
+    }
+    body.append(line);
+  }
+  node.append(head, body);
+  return node;
+}
+const outOf = (part, of) => `${fmt(part)} of ${fmt(of)}`;
+// What each question's table shows, and `against`, the same for everyone else.
 const PICTURES = {
-  // The five most used moves, as circles like the ones on the map.
-  moves(moves) {
-    const most = Math.max(...moves.map(({ uses }) => uses));
-    const list = el('ol', 'ps-five');
-    for (const { label, uses, of, onBlock } of moves) {
-      const item = el('li');
-      const circle = el('b', onBlock > 0 ? 'is-plus' : '', percent(uses, of));
-      circle.style.setProperty('--size', Math.sqrt(uses / most).toFixed(3));
-      item.append(circle, el('span', '', label));
-      list.append(item);
-    }
-    return [list, el('p', 'ps-note', 'Share of neutral moves')];
-  },
-  turn({ plus, minus }) {
-    const row = (name, { presses, chances }) => [name, meter(presses / chances), percent(presses, chances)];
-    return [rows([row('At plus', plus), row('At minus', minus)]), el('p', 'ps-note', 'Attack, throw or wave dash after being blocked')];
-  },
-  free({ taken, chances, launch }) {
-    const missed = launch.chances - launch.taken;
-    const kinds = [
-      ['good', taken, 'punished'],
-      ['hit', missed, 'unpunished at −15 or worse'],
-      ['other', chances - taken - missed, 'unpunished at −10 to −14'],
-    ];
-    const legend = el('div', 'ps-legend');
-    for (const [kind, uses, name] of kinds) {
-      const item = el('span');
-      item.append(el('i', `ps-key is-${kind}`), el('b', '', fmt(uses)), ` ${name}`);
-      legend.append(item);
-    }
-    return [parts(kinds.map(([kind, uses]) => ({ kind, uses })), chances), legend];
-  },
-  sides(all) {
-    return [
-      rows(all.map(({ character, right, of }) => {
-        const { side, part } = sideOf(right, of);
-        return [character ? characterName(character) : 'Sidesteps', sideBar(right / of), `${percent(part, of)} ${side}`];
-      })),
-    ];
-  },
+  see: (moves, against) =>
+    rows(['Attacks', 'Blocked'], moves.map((move) => {
+      const other = against?.moves.find(({ command, name }) => command === move.command && name === move.name);
+      return {
+        name: `After ${called(move)}`,
+        under: `${signed(move.frames)} on block`,
+        kind: 'attack',
+        part: move.attacks,
+        of: move.chances,
+        other: other && { part: other.attacks, of: other.chances },
+        result: { part: move.blocked, of: move.of },
+      };
+    })),
+  cover: ({ lows, rest, throws, of }, against) =>
+    rows(['Used', 'Land'], [
+      ['Lows', lows, 'throw', 'lows'],
+      ['Highs and mids', rest, 'attack', 'rest'],
+      ['Throws', { uses: throws }, 'throw'],
+    ].map(([name, { uses, landed, of: known }, kind, key]) => {
+      const other = against?.cover && { part: key ? against.cover[key].uses : against.cover.throws, of: against.cover.of };
+      return { name, under: outOf(uses, of), kind, part: uses, of, other, result: { part: landed, of: known } };
+    })),
+  cost: (sides, against) =>
+    rows(['Punished'], [
+      ['At −15 or worse', 'big', 'good'],
+      ['At −10 to −14', 'small', 'good'],
+      ['Own at −10 or worse', 'given', 'hit'],
+    ].flatMap(([name, key, kind]) => {
+      const { part, of } = sides[key];
+      return of ? [{ name, under: outOf(part, of), kind, part, of, other: against?.cost?.[key] }] : [];
+    })),
 };
-function lineBlock({ view, title, text, ...proof }, open) {
+function questionBlock({ view, title, text, ...proof }, open, against) {
   const box = el('section', 'ps-said');
   box.setAttribute('aria-label', title);
   const [[kind, counts]] = Object.entries(proof);
-  const picture = el('div', `ps-proof is-${kind}`);
-  picture.append(...PICTURES[kind](counts));
-  box.append(section(title, '', button('rk-link', TABS[view], () => open(view))), el('p', '', text), picture);
+  box.append(section(title), PICTURES[kind](counts, against));
+  // The other two sentences only repeat their tables.
+  if (kind === 'see') box.append(el('p', '', text));
+  box.append(button('ps-more', TABS[view], () => open(view)));
+  return box;
+}
+// Why these three in one line, with the post that says it in full, then each with its answer.
+function questionsBlock({ all, row, others }, open) {
+  const asked = questions(all, row);
+  if (!asked.length) return null;
+  const against = others && { moves: pressing(all, others), cover: covers(all, others), cost: costs(others) };
+  const idea = el('p', 'ps-idea', 'A guess is only real when they can’t see it in time, no single answer covers it, and being wrong costs them. ');
+  idea.append(link('Why these three', '/guess/'));
+  const list = el('div', 'ps-read');
+  list.append(...asked.map((each) => questionBlock(each, open, against)));
+  const box = el('div', 'ps-guess');
+  box.append(idea, list);
+  if (against) {
+    const mark = el('p', 'ps-note');
+    mark.append(el('i', 'ps-tick'), 'Against everyone else');
+    box.append(mark);
+  }
   return box;
 }
 
 // ---- What to practise and what works ----
 
-// Each with its number on the left; the title opens the tab with the counts.
-function advice(items, figure, body, open) {
+// Each with its number on the left, times a game or a share; the title opens the tab with the counts.
+function advice(items, open) {
   const list = el('ol', 'ps-advice');
-  for (const item of items) {
-    const [number, under] = figure(item);
+  for (const { title, view, text, start, often, part, of } of items) {
+    const [number, under] = of ? [percent(part, of), outOf(part, of)] : [often.toFixed(1), 'a game'];
     const count = el('span', 'ps-count');
     count.append(el('b', '', number), el('small', '', under));
-    const text = el('div');
-    text.append(button('ps-title', item.title, () => open(item.view)), ...body(item).filter(Boolean).map((line) => el('p', '', line)));
+    const words = el('div');
+    words.append(button('ps-title', title, () => open(view)), ...[text, start].filter(Boolean).map((line) => el('p', '', line)));
     const row = el('li');
-    row.append(count, text);
+    row.append(count, words);
     list.append(row);
   }
   return list;
 }
-function practiseBlock({ all, row, book }, open) {
-  const items = practise(all, row, book);
+function practiseBlock({ all, row }, open) {
+  const items = practise(all, row);
   if (!items.length) return null;
-  return block('Practise next', 'Most often first', advice(
-    items,
-    ({ often }) => [often.toFixed(1), 'a game'],
-    ({ text, start }) => [text, start],
-    open,
-  ));
+  return block('Practise next', '', advice(items, open));
 }
 function worksBlock({ all, row, book }, open) {
   const items = works(all, row, book);
   if (!items.length) return null;
-  return block('Already works', '', advice(
-    items,
-    ({ part, of }) => [percent(part, of), `${fmt(part)} of ${fmt(of)}`],
-    ({ text }) => [text],
-    open,
-  ));
+  return block('Already works', '', advice(items, open));
 }
 
 // ---- Against each opponent ----
@@ -135,6 +187,7 @@ function opponentsBlock({ all, record }, choose) {
   let ranked = new Map();
   let opened = false;
   const holder = el('div');
+  const box = block('By opponent', '', holder);
   function draw(open) {
     opened = open;
     const every = [...new Set([...met.keys(), ...ranked.keys()])]
@@ -144,7 +197,9 @@ function opponentsBlock({ all, record }, choose) {
       })
       .filter(({ games, sets }) => games >= FEW_GAMES || sets >= FEW_GAMES)
       .sort((a, b) => b.games - a.games || b.sets - a.sets);
-    if (!every.length) return holder.closest('section')?.remove();
+    // Nobody met often enough yet: the ranked games can still bring some.
+    box.hidden = !every.length;
+    if (box.hidden) return;
     holder.replaceChildren(
       table(
         'read',
@@ -176,7 +231,6 @@ function opponentsBlock({ all, record }, choose) {
     );
     moreButton(holder, every.length, TOP_OPPONENTS, open, draw);
   }
-  const box = block('By opponent', '', holder);
   draw(false);
   // The record comes from the stats service: without it the table does without the column.
   record().then((list) => {
@@ -205,6 +259,23 @@ function changesBlock({ all, row }) {
   );
 }
 
+// Where the side stepped to depends on the opponent: the most one-sided to the right, then to the left.
+function stepsBlock({ all }, open) {
+  const by = sidesByOpponent(all);
+  if (by.length < 2 || by[0].right / by[0].of - by.at(-1).right / by.at(-1).of < 0.35) return null;
+  const list = el('ul', 'ps-steps');
+  for (const { character, right, of } of by.length <= 4 ? by : [by[0], by[1], by.at(-2), by.at(-1)]) {
+    const { side, part } = sideOf(right, of);
+    const item = el('li', '', characterName(character));
+    item.append(sideBar(right / of), el('b', '', `${percent(part, of)} ${side}`));
+    list.append(item);
+  }
+  const box = el('section');
+  box.setAttribute('aria-label', 'Steps by matchup');
+  box.append(section('Steps by matchup', '', button('rk-link', TABS.movement, () => open('movement'))), list);
+  return box;
+}
+
 export const SUMMARY = [
   'summary',
   'Summary',
@@ -212,17 +283,25 @@ export const SUMMARY = [
     const { all, row } = shown;
     if (row.games.counted < FEW_GAMES)
       return [empty(`Too few games to sum up`, `It takes ${FEW_GAMES}. The other tabs show every count so far.`)];
+    const asked = questionsBlock(shown, open);
     const [next, working] = [shown.mine ? practiseBlock(shown, open) : null, worksBlock(shown, open)];
     if (row !== all) {
       // Both sides of the punishes: theirs to take, and the player's own that they take.
       const [book, punished] = [bookBlock(shown), punishedBlock(shown)];
-      return book
-        ? [pair([changesBlock(shown), next], [working]), pair([book], [punished])]
-        : [pair([changesBlock(shown), next], [working, punished])];
+      return [
+        ...(asked ? [asked] : []),
+        ...(book
+          ? [pair([next ?? changesBlock(shown)], [next && changesBlock(shown), working]), pair([book], [punished])]
+          : [pair([next ?? changesBlock(shown)], [next && changesBlock(shown), working, punished])]),
+      ];
     }
-    const said = el('div', 'ps-read');
-    said.append(...lines(all).map((line) => lineBlock(line, open)));
-    return [said, ...(next ? [pair([next], [working])] : working ? [working] : []), opponentsBlock(shown, choose)];
+    const first = lead(all);
+    return [
+      ...(first ? [leadBlock(first, open)] : []),
+      ...(asked ? [asked] : []),
+      ...(next ? [pair([next], [working, stepsBlock(shown, open)])] : [pair([working], [stepsBlock(shown, open)])]),
+      opponentsBlock(shown, choose),
+    ];
   },
 ];
 

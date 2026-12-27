@@ -32,14 +32,8 @@ const player = ({ plus = {}, minus = {}, right = 50, punished = 0, missed = 0, c
   afterBlocked: steps(plus, minus), afterBlocking: steps({}, {}),
 });
 const titles = (made) => read.lines(player(made)).map(({ title }) => title);
-check('out of turn', titles({ plus: { attack: 50, backdash: 50 }, minus: { attack: 40, block: 60 } }).includes('Attacks out of turn'));
-check('by the frames', titles({ plus: { attack: 80, backdash: 20 }, minus: { attack: 10, block: 90 } }).includes('Plays by the frames'));
-check('wave dashes press on', titles({ plus: { waveDash: 80, backdash: 20 }, minus: { block: 100 } }).includes('Plays by the frames'));
-check('nothing said from 29', titles({ plus: { attack: 29 }, minus: { attack: 29 } }).every((title) => !/turn|frames|attacking/.test(title)));
 check('lets punishes go', titles({ punished: 10, missed: 30 }).includes('Lets punishes go'));
-check('takes punishes', titles({ punished: 30, missed: 10 }).includes('Takes punishes'));
-check('steps right', titles({ right: 70 }).includes('Steps right'));
-check('steps both ways', titles({ right: 50 }).includes('Steps both ways'));
+check('nothing said of punishes from 29', titles({ punished: 9, missed: 20 }).every((title) => !/punish/i.test(title)));
 check('jabs have a name', titles().includes('Leads with jabs'));
 check('whose turn', read.turnOf(1, 'backdash') === 'Gives up the turn' && read.turnOf(-5, 'attack 1') === 'Out of turn' && read.turnOf(0, 'attack') === '');
 const met = (wins, losses, games) => read.mostlyAgainst({ wins, losses, rival: games === null ? null : { name: 'Ann', games } });
@@ -69,8 +63,24 @@ const turns = withMoves('devil_jin', [['1', 1], ['1,1', 1], ['d/f+1', -2, 13], [
 const pressed = read.pressing(turns, turns);
 check('two alike on frames, unlike in play', read.twins(pressed)?.map(({ command }) => command).join(' ') === '1 1,1');
 check('nothing to compare where they are played alike', read.twins(pressed.filter(({ command }) => command !== '1')) === null);
-check('the leak is the minus move pressed on most', read.leak(pressed)?.command === 'd/f+1');
-check('29 blocks are too few for either', read.leak([{ command: 'x', frames: -3, presses: 29, chances: 29 }]) === null);
+check('29 blocks are too few to compare', read.twins([{ command: 'a', frames: 1, attacks: 29, chances: 29 }, { command: 'b', frames: 1, attacks: 0, chances: 29 }]) === null);
+// Whether the attacks that follow as a habit get blocked more is said only where the counts are clear.
+const group = (attacks, blocked) => ({ frames: 1, chances: 100, attacks, of: attacks, blocked });
+const said = (habit, rest) => read.blockedBy(read.expected([habit, rest]));
+check('a habit that gets blocked', said(group(90, 45), group(40, 4)) === 'Where an attack is the habit, 50% get blocked. Where it isn’t, 10%.');
+check('no such claim the other way round', said(group(90, 9), group(40, 20)) === '22% of attacks after a blocked move get blocked.');
+// The habit that gets blocked, and the way past the guard.
+const ends = (blocked, hit, interrupted = 0) => ({ counter: 0, hit, traded: 0, blocked, missed: 0, interrupted, punish: 0 });
+const guarded = (more) => {
+  const uses = more.reduce((sum, { uses: n }) => sum + n, 60);
+  const row = withMoves('devil_jin', [['1', 1]], [blockedMove('1', { attack: uses, backdash: 5 }, [{ command: 'b,f+2', uses: 60, results: ends(40, 20) }, ...more])]);
+  return read.practise(row, row).find(({ title }) => title === 'Mix up after 1');
+};
+check('no lows or throws after a habit', guarded([])?.start === 'Throw or go low: only 0 of 60 were a throw or a low.', guarded([])?.start);
+check('lows are already there', guarded([{ command: 'd+4', uses: 20, results: ends(2, 18) }])?.start === 'd+4 landed 18 of 20 there, b,f+2 20 of 60.');
+const slow = withMoves('devil_jin', [['f,n,d,d/f+2', 5], ['f,F+2', -11]], [blockedMove('f,n,d,d/f+2', { attack: 40, backdash: 60 }, [{ command: 'f,F+2', uses: 40, results: ends(10, 18, 12), open: 22 }])]);
+const late = read.practise(slow, slow).find(({ title }) => title.includes('gets stopped after'));
+check('the attack that comes too late', late?.part === 12 && late.text === 'At its usual delay, i22 stops it.', JSON.stringify(late));
 const slip = read.practise(turns, turns, []).find(({ title }) => title === 'Make the jab f+1');
 check('the jab that leaves less', slip?.text.startsWith('100 of 200 blocked single jabs were 1 (+1), not f+1 (+3).') && slip.start === 'An i12 attack stops d/f+1 after 1. After f+1 it takes i10.', slip?.start);
 check('only for a character with two such jabs', read.jabs({ ...turns, character: 'nina_williams' }, turns) === null);
@@ -112,13 +122,13 @@ for (const all of characters.filter(({ games }) => games.counted))
     const said = JSON.stringify([row === all ? read.lines(all) : read.changes(all, row), next, works, read.prices(row, all), moves, read.finishes(all, row)]);
     check(where, !/NaN|Infinity|undefined/.test(said), 'has a broken number');
     check(where, book.every((move) => move.launched >= 0 && move.failed >= 0 && move.launched + move.lighter + move.failed + move.nothing === move.blocked && move.frames <= -15), 'punish book does not add up');
-    check(where, next.every(({ often }, at) => !at || next[at - 1].often >= often), 'practise is out of order');
+    check(where, next.every(({ often, part, of }) => often > 0 || (part <= of && of >= 10)) && next.findLastIndex(({ free }) => free) < (next.findIndex(({ free }) => !free) + 1 || 99), 'practise is out of order');
     check(where, works.every(({ part, of }) => part <= of && of >= 10), 'works from too few');
     check(where, read.prices(row, all).every(({ hit, blocked }) => hit <= blocked), 'more hits than blocks');
-    check(where, moves.every(({ presses, chances, frames: left }) => presses <= chances && Math.abs(left) < 10), 'pressing on does not add up');
+    check(where, moves.every(({ attacks, chances, blocked, of, frames: left }) => attacks <= chances && blocked <= of && Math.abs(left) < 10), 'attacks after a block do not add up');
     check(where, read.finishes(all, row).every(({ finished, stopped, through }) => finished + stopped <= through), 'strings do not add up');
     const pair = read.twins(moves);
-    check(where, !pair || (pair[0].frames === pair[1].frames && pair[0].presses / pair[0].chances > pair[1].presses / pair[1].chances), 'the pair is not alike on frames');
+    check(where, !pair || (pair[0].frames === pair[1].frames && pair[0].attacks / pair[0].chances > pair[1].attacks / pair[1].chances), 'the pair is not alike on frames');
   }
 console.log(`${passed} checks passed over ${scopes} character and opponent pairs, ${failed.length} failed`);
 for (const line of failed.slice(0, 20)) console.log('  FAIL', line);

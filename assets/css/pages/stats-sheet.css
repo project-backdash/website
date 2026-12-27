@@ -524,30 +524,49 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .ps-meter.is-hit i { background: var(--hit); }
 .ps-note { margin: 12px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
 
-/* Summary: four lines, each with its proof under it */
-.ps-read { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 40px 6%; margin-top: 34px; }
-.rk-ps .ps-said { display: flex; flex-direction: column; margin: 0; }
-.rk-player .ps-said .sec-head { margin-bottom: 2px; }
-.rk-player .ps-said h2.label-tab { font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
-.ps-said > p { margin: 0; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+/* Summary: what the player leads with, in one row */
+.ps-lead { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,480px); gap: 14px 6%; align-items: end; margin-top: 30px; }
+.rk-player .ps-lead h2.label-tab { font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
+.rk-player .ps-lead .sec-head { min-height: 0; margin-bottom: 2px; }
+.ps-lead p { margin: 0; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+.ps-more { min-height: 32px; padding: 0; border: 0; background: none; color: var(--gold); font: 600 16px/1.4 var(--font-ui); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
 .rk-ps .sec-head button.more-link { padding: 0; border: 0; background: none; font: 600 16px/1.4 var(--font-ui); cursor: pointer; }
-.ps-proof { margin-top: 16px; }
-.ps-proof .ps-note { margin-top: 10px; }
-.ps-proof .ps-legend { margin: 12px 0 0; }
-.ps-proof .ps-legend b { color: var(--text-1); font-size: 17px; }
-.ps-proof .ps-parts { height: 26px; margin: 4px 0 0; }
-
-.ps-five { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); align-items: end; gap: 0 6px; max-width: 480px; margin: 0; padding: 0; list-style: none; }
+.ps-more:hover { color: var(--text-1); }
+.ps-five { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); align-items: end; gap: 0 6px; margin: 0; padding: 0; list-style: none; }
 .ps-five li { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .ps-five b { display: grid; place-items: center; width: calc(var(--size) * 84px); aspect-ratio: 1; border-radius: 50%; background: #5c4b4e; color: #fff; font-size: 16px; }
 .ps-five b.is-plus { background: #c98a1f; color: #160a0c; }
 .ps-five span { font-size: 16px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 
-.ps-rows { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-.ps-rows li { display: grid; grid-template-columns: 146px minmax(0,1fr) 82px; gap: 14px; align-items: center; font-size: 16px; }
-.ps-rows b { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
-.ps-rows .ps-meter { height: 18px; margin: 0; border-radius: 2px; }
-.ps-rows .ps-meter i { border-radius: 2px; background: var(--attack); }
+/* The three questions a guess has to pass, each with its answer and a small table */
+.ps-guess { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+.ps-idea { max-width: 60ch; margin: 0; color: var(--text-1); font-size: 20px; line-height: 1.45; text-wrap: pretty; }
+.rk-ps .ps-idea a { color: var(--gold); font: 600 17px/1.4 var(--font-ui); white-space: nowrap; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.rk-ps .ps-idea a:hover { color: var(--text-1); }
+.ps-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px,100%), 1fr)); gap: 34px 5%; margin-top: 26px; }
+.rk-ps .ps-said { display: flex; flex-direction: column; max-width: 460px; margin: 0; }
+.rk-player .ps-said .sec-head { min-height: 0; margin-bottom: 4px; }
+.rk-player .ps-said h2.label-tab { font-size: 23px; line-height: 1.2; letter-spacing: -.005em; text-wrap: balance; }
+.ps-said > .ps-more { align-self: flex-start; margin-top: 8px; }
+.ps-said > p { margin: 12px 0 0; color: var(--text-2); font-size: 16px; line-height: 1.45; }
+.ps-said > .ps-note { margin-top: 12px; font-size: 15px; }
+.rk-ps .ps-rows { width: 100%; margin: 14px 0 0; border-collapse: collapse; table-layout: fixed; }
+.rk-ps .ps-rows :is(th,td) { padding: 6px 0; border: 0; text-align: left; vertical-align: top; font-size: 16px; font-weight: 400; line-height: 1.25; }
+.rk-ps .ps-rows thead :is(th,td) { padding: 0 0 4px; color: var(--text-2); font-size: 15px; }
+.rk-ps .ps-rows tr > :first-child { width: 126px; padding-right: 10px; }
+.rk-ps .ps-rows tr > :nth-child(3) { width: 66px; text-align: right; }
+.ps-rows small { display: block; color: var(--text-2); font-size: 14px; }
+.ps-rows b { font-size: 18px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ps-rows tbody td:nth-child(2) { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 10px; align-items: center; }
+.ps-rows tbody td:nth-child(2) b { text-align: right; }
+.ps-rows .is-few { opacity: .6; }
+.ps-rows .ps-meter { height: 16px; margin: 0; border-radius: 2px; }
+.ps-rows .ps-meter i { border-radius: 2px; background: var(--kind); }
+.ps-rows .ps-meter u { top: -3px; height: 22px; }
+.ps-steps { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.ps-steps li { display: grid; grid-template-columns: 146px minmax(0,1fr) 82px; gap: 14px; align-items: center; font-size: 16px; }
+.ps-steps b { font-size: 17px; text-align: right; white-space: nowrap; }
+.ps-tick { display: inline-block; width: 2px; height: 16px; margin-right: 8px; vertical-align: -3px; background: #fff; }
 
 /* Left and right as one bar, with a mark at the middle */
 .ps-side { position: relative; display: block; height: 14px; border-radius: 2px; background: var(--step); }
@@ -584,11 +603,7 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rk-ps .ps-move.is-on .ps-rim { stroke: #fff; stroke-width: 3; }
 .rk-ps .ps-move:not(.is-plus) text { paint-order: stroke; stroke: rgb(22 10 12 / 45%); stroke-width: 3px; stroke-linejoin: round; }
 
-/* Pressing on, by the frames a blocked move leaves: gold leaves the turn, as on the map */
-.ps-zone-turn { fill: rgb(244 182 63 / 5%); }
-.ps-twin { stroke: var(--text-1); stroke-width: 1.5; stroke-dasharray: 3 5; }
-.ps-turns .ps-move circle { stroke: var(--bg); stroke-width: 1.5; }
-.rk-ps svg .ps-move .ps-beside, .rk-ps svg .ps-move.is-plus .ps-beside { fill: var(--text-1); paint-order: stroke; font-size: 14px; font-weight: 600; stroke: var(--bg); stroke-width: 4px; }
+/* What stands out in a picture, said under it */
 .ps-finds { margin: 14px 0 0; padding: 0; list-style: none; }
 .ps-finds li { margin: 0; padding: 9px 0; border-top: 1px solid var(--hairline); font-size: 17px; line-height: 1.45; }
 .ps-finds button { min-height: 32px; margin-left: 6px; padding: 0; border: 0; background: none; color: var(--gold); font: 600 16px/1.4 var(--font-ui); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
@@ -630,7 +645,14 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rk-player .style-answer { display: block; }
 .style-sample { margin-top: 2px; }
 
-/* Frame advantage: how often each column came up, and the rare ones faded */
+/* Columns: how often each came up, and the rare ones faded. The bars that hang from a title are on the same scale. */
+.ps-stack { height: var(--tall, 250px); }
+.ps-plot b { overflow-wrap: anywhere; }
+.ps-under { color: var(--text-2); font-size: 15px; font-weight: 400; }
+.ps-hang { width: 100%; max-width: 76px; height: calc(var(--share) * var(--tall, 250px)); min-height: 2px; margin-top: 8px; border-radius: 2px; background: #93a3a3; }
+.ps-hang.is-few { opacity: .5; }
+.ps-key.is-hanging { background: #93a3a3; }
+.ps-hung { margin-top: 3px; font-size: 15px; font-weight: 700; }
 .ps-plot .ps-meter { width: 100%; max-width: 76px; height: 5px; margin: 7px 0 5px; }
 .ps-plot .ps-meter i { background: var(--text-2); }
 .ps-plot .is-few .ps-stack { opacity: .35; }
@@ -655,14 +677,16 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .ps-strip p { margin: 4px 0 0; color: var(--text-2); font-size: 16px; line-height: 1.45; }
 
 @container rk (max-width: 880px) {
-  .ps-read { grid-template-columns: minmax(0,1fr); gap: 34px; }
+  .ps-lead { grid-template-columns: minmax(0,1fr); }
 }
 @container rk (max-width: 640px) {
-  .rk-player .ps-said h2.label-tab { font-size: 26px; }
+  .rk-player .ps-lead h2.label-tab { font-size: 26px; }
+  .ps-idea { font-size: 18px; }
+  .ps-plot { --tall: 200px; }
+  .ps-plot .is-rare { display: none; }
+  .ps-under, .ps-hung { font-size: 12px; }
   .ps-five b { width: calc(var(--size) * 64px); font-size: 15px; }
   .ps-five span { font-size: 14px; }
-  .ps-rows li { grid-template-columns: 124px minmax(0,1fr) 76px; gap: 10px; font-size: 15px; }
-  .ps-rows b { font-size: 16px; }
   .ps-advice li { grid-template-columns: 76px minmax(0,1fr); gap: 0 10px; }
   .ps-count b { font-size: 26px; }
   /* Each opponent as two lines: the name and the numbers, then what changes. */
@@ -699,6 +723,7 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 /* Alone in its row, the advice goes in two columns. */
 @media (min-width: 900px) {
   .rk-ps > div > section > .rk-panel > .ps-advice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; }
+  .rk-ps > div > section > .rk-panel > .ps-advice li:nth-child(2) { padding-top: 2px; border-top: 0; }
 }
 
 /* Leaderboard and stats page headings */

@@ -144,96 +144,6 @@ export function frameLine(moves, selected, choose) {
   return holder;
 }
 
-// ---- Pressing on, by the frames a blocked move leaves ----
-
-// `points`: { key, label, frames, share, blocks, note }. Across are the frames, up is how often the player pressed on, so
-// two moves over the same frames should sit close. `pair` holds the keys of two that do not: a line joins them.
-const LAST = 9.6;
-export function turnChart(points, selected, pair, choose) {
-  const holder = el('div', 'ps-line ps-turns');
-  const picture = el('div');
-  holder.append(picture);
-  const hover = tip(holder);
-  holder.mark = (keys) => {
-    selected = keys;
-    for (const dot of picture.querySelectorAll('.ps-move')) dot.classList.toggle('is-on', keys.includes(dot.dataset.key));
-  };
-  sized(picture, (width) => {
-    const wide = width > 700;
-    const [left, right, top, bottom] = [wide ? 54 : 40, wide ? 20 : 6, 34, wide ? 320 : 290];
-    const step = (width - left - right) / (2 * LAST);
-    const x = (frames) => left + (frames + LAST) * step;
-    const y = (share) => bottom - share * (bottom - top);
-    const height = bottom + 52;
-    const drawing = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
-    drawing.append(svg('rect', { class: 'ps-zone-turn', x: x(0), y: top, width: width - right - x(0), height: bottom - top }));
-    for (const share of [0, 0.5, 1])
-      drawing.append(
-        svg('line', { class: share ? 'ps-zero' : 'ps-axis', x1: left, x2: width - right, y1: y(share), y2: y(share) }),
-        svg('text', { class: 'ps-tick', x: left - 10, y: y(share) + 5, 'text-anchor': 'end' }, `${100 * share}%`),
-      );
-    drawing.append(svg('line', { class: 'ps-zero', x1: x(0), x2: x(0), y1: top, y2: bottom }));
-    for (const frames of [-9, -5, 0, 5, 9])
-      drawing.append(svg('text', { class: 'ps-tick', x: x(frames), y: bottom + 22, 'text-anchor': 'middle' }, signed(frames)));
-    for (const [at, words] of [[(left + x(0)) / 2, 'Opponent’s turn'], [(x(0) + width - right) / 2, 'Own turn']])
-      drawing.append(svg('text', { class: 'ps-tick', x: at, y: top - 12, 'text-anchor': 'middle' }, words));
-    drawing.append(svg('text', { class: 'ps-tick', x: (left + width - right) / 2, y: bottom + 46, 'text-anchor': 'middle' }, 'Frames on block'));
-    const most = Math.max(...points.map((point) => point.blocks));
-    const placed = [];
-    for (const point of [...points].sort((a, b) => b.blocks - a.blocks)) {
-      const r = Math.max(5, (wide ? 25 : 17) * Math.sqrt(point.blocks / most));
-      const at = { ...point, r, x: x(point.frames), y: y(point.share) };
-      // Moves over the same frames may stand aside a little, never as far as the next frame.
-      for (const off of [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45]) {
-        at.x = x(point.frames) + off * step;
-        if (placed.every((other) => Math.hypot(other.x - at.x, other.y - at.y) >= other.r + r + 1)) break;
-      }
-      placed.push(at);
-    }
-    const ends = pair && pair.map((key) => placed.find((at) => at.key === key));
-    if (ends?.every(Boolean))
-      drawing.append(svg('line', { class: 'ps-twin', x1: ends[0].x, y1: ends[0].y, x2: ends[1].x, y2: ends[1].y }));
-    // Each name goes in its circle or in the nearest free place beside it; the least often blocked go without one first.
-    const taken = placed.map((at) => [at.x - at.r, at.y - at.r, at.x + at.r, at.y + at.r]);
-    if (ends?.every(Boolean)) {
-      const [across, down] = ['x', 'y'].map((way) => ends.map((at) => at[way]).sort((a, b) => a - b));
-      taken.push([across[0] - 2, down[0], across[1] + 2, down[1]]);
-    }
-    const free = (box) =>
-      box[0] >= left && box[2] <= width - right && box[1] >= top - 6 && box[3] <= bottom + 2 &&
-      taken.every((other) => box[2] <= other[0] || box[0] >= other[2] || box[3] <= other[1] || box[1] >= other[3]);
-    for (const at of placed) {
-      const mark = svg('g', { class: `ps-move is-pick${at.frames > 0 ? ' is-plus' : ''}`, 'data-key': at.key });
-      mark.append(svg('circle', { cx: at.x, cy: at.y, r: at.r }), svg('circle', { class: 'ps-rim', cx: at.x, cy: at.y, r: at.r }));
-      const size = Math.min(17, 1.9 * at.r, (1.8 * at.r) / (0.62 * at.label.length));
-      const alone = placed.every((other) => other === at || Math.hypot(other.x - at.x, other.y - at.y) >= other.r + at.r);
-      if (size >= 13 && alone) mark.append(svg('text', { x: at.x, y: at.y + size * 0.35, 'text-anchor': 'middle', 'font-size': size }, at.label));
-      else {
-        const wideness = at.label.length * 7.6 + 4;
-        const spots = [
-          [at.x + at.r + 5, at.y + 5, 'start'], [at.x - at.r - 5, at.y + 5, 'end'],
-          [at.x, at.y - at.r - 6, 'middle'], [at.x, at.y + at.r + 16, 'middle'],
-        ];
-        for (const [lx, ly, anchor] of spots) {
-          const from = anchor === 'start' ? lx : anchor === 'end' ? lx - wideness : lx - wideness / 2;
-          const box = [from, ly - 12, from + wideness, ly + 3];
-          if (!free(box)) continue;
-          taken.push(box);
-          mark.append(svg('text', { class: 'ps-beside', x: lx, y: ly, 'text-anchor': anchor }, at.label));
-          break;
-        }
-      }
-      mark.addEventListener('pointermove', (event) => hover.show(event, at.label, `${signed(at.frames)} on block`, ...at.note));
-      mark.addEventListener('pointerleave', hover.hide);
-      mark.addEventListener('click', () => choose(at.key));
-      drawing.append(mark);
-    }
-    picture.replaceChildren(drawing);
-    holder.mark(selected);
-  });
-  return holder;
-}
-
 // ---- A flowchart: one blocked move and what follows it ----
 
 // `rows`: { label, kind, uses, share, other, note }. The ribbons are as thick as the choices are common.
@@ -296,11 +206,13 @@ export function flowchart(start, rows, heads) {
   return holder;
 }
 
-// ---- The choices at every frame range ----
+// ---- The choices after a block, as columns ----
 
-// `ranges`: { key, title, name, chances, parts: [{ kind, name, uses }] }, from the worst to the best. The bar under each
-// says how often it came up, and one that came up less than `few` times is faded.
-export function frameColumns(ranges, kinds, selected, choose, few) {
+// `ranges`: { key, title, name, chances, parts: [{ kind, name, uses }] }, one column each. The bar under each says how
+// often it came up, and one that came up less than `few` times is faded. A column with `under`, a second line for its
+// title, can have `hang`: { part, of }, drawn down from the title on the same scale and faded the same way; `hanging`
+// says what that is. A narrow page leaves out the `rare` ones. `selected` is a key or a list of them.
+export function frameColumns(ranges, kinds, selected, choose, few, hanging = '') {
   const most = Math.max(...ranges.map((range) => range.chances));
   const holder = el('div', 'ps-columns');
   const legend = el('div', 'ps-legend');
@@ -309,16 +221,23 @@ export function frameColumns(ranges, kinds, selected, choose, few) {
     item.append(el('i', `ps-key is-${kind}`), name);
     legend.append(item);
   }
+  if (hanging) {
+    const item = el('span');
+    item.append(el('i', 'ps-key is-hanging'), hanging);
+    legend.append(item);
+  }
   const plot = el('div', 'ps-plot');
   const hover = tip(holder);
-  const mark = (key) => {
-    for (const button of plot.children) button.setAttribute('aria-pressed', String(button.dataset.key === String(key)));
+  const mark = (keys) => {
+    const on = [keys].flat().map(String);
+    for (const button of plot.children) button.setAttribute('aria-pressed', String(on.includes(button.dataset.key)));
   };
   for (const range of ranges) {
-    const button = el('button', range.chances < few ? 'is-few' : '');
+    const button = el('button', [range.chances < few && 'is-few', range.rare && 'is-rare'].filter(Boolean).join(' '));
     button.type = 'button';
     button.dataset.key = range.key;
     const said = range.parts.filter((part) => part.uses).map((part) => `${part.name} ${percent(part.uses, range.chances)}`);
+    if (range.hang) said.push(`${hanging} ${percent(range.hang.part, range.hang.of)}`);
     button.setAttribute('aria-label', `${range.name}, ${fmt(range.chances)} times: ${said.join(', ')}`);
     const stack = el('span', 'ps-stack');
     for (const part of range.parts) {
@@ -329,7 +248,15 @@ export function frameColumns(ranges, kinds, selected, choose, few) {
       if (share >= 0.1 && range.chances >= 10) piece.append(percent(part.uses, range.chances));
       stack.append(piece);
     }
-    button.append(stack, el('b', '', range.title), meter(range.chances / most), el('small', '', `${fmt(range.chances)}×`));
+    button.append(stack, el('b', '', range.title));
+    if (range.under) button.append(el('span', 'ps-under', range.under));
+    else button.append(meter(range.chances / most));
+    button.append(el('small', '', `${fmt(range.chances)}×`));
+    if (range.hang) {
+      const bar = el('span', range.hang.of < few ? 'ps-hang is-few' : 'ps-hang');
+      bar.style.setProperty('--share', (range.hang.part / range.hang.of).toFixed(3));
+      button.append(bar, el('span', 'ps-hung', percent(range.hang.part, range.hang.of)));
+    }
     button.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'mouse') hover.show(event, range.name, ...said);
     });
