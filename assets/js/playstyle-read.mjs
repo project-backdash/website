@@ -1,10 +1,7 @@
 // <!-- check-allow: ranked -->
-// What a character's counts add up to: what the player leads with, the three questions every guess has to pass, what
+// What a character's counts add up to: what the player leads with, how they mix it up and punish, what
 // changes against each opponent, and what to practise. Counts in, words and numbers out: no page here. Every line is
 // worked out from the counts, so it holds for every player, and none is said from too few.
-//
-// The three questions: a guess is only real when they can't see it in time, no single answer covers it, and being wrong
-// costs them. /guess/ is the long version.
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { BREAKS, ENDS, named, without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
 
@@ -133,23 +130,10 @@ export function jabs(all, row) {
   return { plain, better, all: plain.blocked + better.blocked };
 }
 
-// ---- Can they see it? ----
+// ---- After a blocked move ----
 
-// A guess they expect gets blocked. A move is followed by an attack as a habit where that is at least every second time.
-// `tells` is whether those attacks clearly get blocked more than the rest: not every player's do.
+// A move is followed by an attack as a habit where that is at least every second time.
 const isHabit = (move) => rate(move) >= 0.5;
-export function expected(moves) {
-  const [habit, rest] = [true, false].map((want) => {
-    const some = moves.filter((move) => isHabit(move) === want);
-    return { blocked: total(some, 'blocked'), of: total(some, 'of') };
-  });
-  if (habit.of < FEW || rest.of < FEW) return null;
-  return { habit, rest, tells: apart(habit.blocked, habit.of, rest.blocked, rest.of) >= SURE };
-}
-export const blockedBy = ({ habit, rest, tells }) =>
-  tells
-    ? `Where an attack is the habit, ${pct(habit.blocked, habit.of)} get blocked. Where it isn’t, ${pct(rest.blocked, rest.of)}.`
-    : `${pct(habit.blocked + rest.blocked, habit.of + rest.of)} of attacks after a blocked move get blocked.`;
 // What the player does next, as one of three plans. Being hit first is no plan.
 const PLANS = [
   ['Attacks', ['attack', 'throw']],
@@ -442,7 +426,7 @@ export function mostlyAgainst({ wins, losses, rival }) {
   return `${rival.games >= games ? 'only' : 'mostly'} against ${rival.name}`;
 }
 
-// ---- What the player leads with, and the three questions ----
+// ---- What the player leads with, mixes up and punishes ----
 
 // The five most used moves, for the picture of them.
 export function lead(all) {
@@ -465,18 +449,19 @@ export function lead(all) {
   };
 }
 
-// The answers to the three questions: a title, the sentence behind it, the tab with the counts, and what its
+// How the player mixes it up and punishes: a title, the sentence behind it, the tab with the counts, and what its
 // picture shows. One is left out where there is too little to answer it.
 export function questions(all, row = all) {
   const out = [];
   const moves = row.movesOnBlock ? pressing(all, row) : [];
-  const [told, guard] = [tells(row, moves), expected(moves)];
+  const told = tells(row, moves);
+  const [blocked, tried] = [total(moves, 'blocked'), total(moves, 'of')];
   const see = showing(told, moves);
-  if (see.length > 1 && guard)
+  if (see.length > 1 && tried >= 2 * FEW)
     out.push({
       view: 'offense',
       title: habitsIn(told) || 'No plain habits',
-      text: blockedBy(guard),
+      text: `${pct(blocked, tried)} of attacks after a blocked move get blocked.`,
       see,
     });
   const cover = covers(all, row);
@@ -708,10 +693,10 @@ export function works(all, row, book) {
     (a, b) => share(b[1].broke, b[1].chances) - share(a[1].broke, a[1].chances),
   );
   if (held.chances >= HANDFUL && held.broke / held.chances >= 0.5)
-    put('defense', `Breaks ${button} throws`, held.broke, held.chances, 'Broken. A blind guess gets one in three.');
-  // Lows and throws over a downed opponent, who then has to guess.
+    put('defense', `Breaks ${button} throws`, held.broke, held.chances, '');
+  // Lows and throws over a downed opponent.
   const over = one ? null : covers(all, row)?.okizeme;
   if (over && over.of >= 100 && over.open >= over.of * 0.15)
-    put('offense', 'Goes low in okizeme', over.open, over.of, 'Lows and throws while the opponent is down, so standing guard is a guess.');
+    put('offense', 'Goes low in okizeme', over.open, over.of, 'Lows and throws on a downed opponent.');
   return out;
 }

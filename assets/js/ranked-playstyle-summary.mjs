@@ -1,14 +1,14 @@
 // <!-- check-allow: ranked -->
-// The Playstyle tab's first view, and the strip of it on the Overview: what the player leads with, the three questions
-// every guess has to pass, what to practise, what already works, and what changes against each opponent beside the ranked
+// The Playstyle tab's first view, and the strip of it on the Overview: what the player leads with, how they mix it up
+// and punish, what to practise, what already works, and what changes against each opponent beside the ranked
 // record. Against one opponent it is the sheet to read before a set. Every value is set as text, never as markup.
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { meter, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=1e9a3a45c7';
 import {
   called, changes, costs, covers, lead, lines, mostlyAgainst, practise, pressing, questions, sideOf, sidesByOpponent, works,
-} from '/assets/js/playstyle-read.mjs?v=7ef9d5cc76';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=ef94ace19a';
+} from '/assets/js/playstyle-read.mjs?v=7b4cece368';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=a5bcbcfbf6';
 
 const TABS = { offense: 'Offense', defense: 'Defense', movement: 'Movement' };
 const TOP_OPPONENTS = 10;
@@ -46,7 +46,7 @@ function leadBlock({ title, text, moves }, open) {
   return box;
 }
 
-// ---- The three questions ----
+// ---- How they mix it up and punish ----
 
 // A small table: what it is with its counts under it, how often as a bar and a number, and what came of it where that
 // has a heading. The mark on a bar is everyone else.
@@ -116,27 +116,22 @@ const PICTURES = {
       return of ? [{ name, under: outOf(part, of), kind, part, of, other: against?.cost?.[key] }] : [];
     })),
 };
-function questionBlock({ view, title, text, ...proof }, open, against) {
+function questionBlock({ view, title, text: _, ...proof }, open, against) {
   const box = el('section', 'ps-said');
   box.setAttribute('aria-label', title);
   const [[kind, counts]] = Object.entries(proof);
   box.append(section(title), PICTURES[kind](counts, against));
-  // The other two sentences only repeat their tables.
-  if (kind === 'see') box.append(el('p', '', text));
   box.append(button('ps-more', TABS[view], () => open(view)));
   return box;
 }
-// Why these three in one line, with the post that says it in full, then each with its answer.
 function questionsBlock({ all, row, others }, open) {
   const asked = questions(all, row);
   if (!asked.length) return null;
   const against = others && { moves: pressing(all, others), cover: covers(all, others), cost: costs(others) };
-  const idea = el('p', 'ps-idea', 'A guess is only real when they can’t see it in time, no single answer covers it, and being wrong costs them. ');
-  idea.append(link('Why these three', '/guess/'));
   const list = el('div', 'ps-read');
   list.append(...asked.map((each) => questionBlock(each, open, against)));
   const box = el('div', 'ps-guess');
-  box.append(idea, list);
+  box.append(list);
   if (against) {
     const mark = el('p', 'ps-note');
     mark.append(el('i', 'ps-tick'), 'Against everyone else');
@@ -165,12 +160,12 @@ function advice(items, open) {
 function practiseBlock({ all, row }, open) {
   const items = practise(all, row);
   if (!items.length) return null;
-  return block('Practise next', '', advice(items, open));
+  return block('Weaknesses', '', advice(items, open));
 }
 function worksBlock({ all, row, book }, open) {
   const items = works(all, row, book);
   if (!items.length) return null;
-  return block('Already works', '', advice(items, open));
+  return block('Strengths', '', advice(items, open));
 }
 
 // ---- Against each opponent ----

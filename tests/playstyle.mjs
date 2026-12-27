@@ -64,11 +64,6 @@ const pressed = read.pressing(turns, turns);
 check('two alike on frames, unlike in play', read.twins(pressed)?.map(({ command }) => command).join(' ') === '1 1,1');
 check('nothing to compare where they are played alike', read.twins(pressed.filter(({ command }) => command !== '1')) === null);
 check('29 blocks are too few to compare', read.twins([{ command: 'a', frames: 1, attacks: 29, chances: 29 }, { command: 'b', frames: 1, attacks: 0, chances: 29 }]) === null);
-// Whether the attacks that follow as a habit get blocked more is said only where the counts are clear.
-const group = (attacks, blocked) => ({ frames: 1, chances: 100, attacks, of: attacks, blocked });
-const said = (habit, rest) => read.blockedBy(read.expected([habit, rest]));
-check('a habit that gets blocked', said(group(90, 45), group(40, 4)) === 'Where an attack is the habit, 50% get blocked. Where it isn’t, 10%.');
-check('no such claim the other way round', said(group(90, 9), group(40, 20)) === '22% of attacks after a blocked move get blocked.');
 // The habit that gets blocked, and the way past the guard.
 const ends = (blocked, hit, interrupted = 0) => ({ counter: 0, hit, traded: 0, blocked, missed: 0, interrupted, punish: 0 });
 const guarded = (more) => {

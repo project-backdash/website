@@ -540,15 +540,11 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 
 /* The three questions a guess has to pass, each with its answer and a small table */
 .ps-guess { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--hairline); }
-.ps-idea { max-width: 60ch; margin: 0; color: var(--text-1); font-size: 20px; line-height: 1.45; text-wrap: pretty; }
-.rk-ps .ps-idea a { color: var(--gold); font: 600 17px/1.4 var(--font-ui); white-space: nowrap; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.rk-ps .ps-idea a:hover { color: var(--text-1); }
 .ps-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px,100%), 1fr)); gap: 34px 5%; margin-top: 26px; }
 .rk-ps .ps-said { display: flex; flex-direction: column; max-width: 460px; margin: 0; }
 .rk-player .ps-said .sec-head { min-height: 0; margin-bottom: 4px; }
 .rk-player .ps-said h2.label-tab { font-size: 23px; line-height: 1.2; letter-spacing: -.005em; text-wrap: balance; }
 .ps-said > .ps-more { align-self: flex-start; margin-top: 8px; }
-.ps-said > p { margin: 12px 0 0; color: var(--text-2); font-size: 16px; line-height: 1.45; }
 .ps-said > .ps-note { margin-top: 12px; font-size: 15px; }
 .rk-ps .ps-rows { width: 100%; margin: 14px 0 0; border-collapse: collapse; table-layout: fixed; }
 .rk-ps .ps-rows :is(th,td) { padding: 6px 0; border: 0; text-align: left; vertical-align: top; font-size: 16px; font-weight: 400; line-height: 1.25; }
@@ -681,7 +677,6 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 }
 @container rk (max-width: 640px) {
   .rk-player .ps-lead h2.label-tab { font-size: 26px; }
-  .ps-idea { font-size: 18px; }
   .ps-plot { --tall: 200px; }
   .ps-plot .is-rare { display: none; }
   .ps-under, .ps-hung { font-size: 12px; }

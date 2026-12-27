@@ -7,7 +7,7 @@ import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { ACTIONS, BREAKS, ENDS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
 import { compass, flowchart, frameColumns, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=1e9a3a45c7';
-import { blockedBy, called, ended, expected, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf, stopped, turnOf, twins } from '/assets/js/playstyle-read.mjs?v=7ef9d5cc76';
+import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf, stopped, turnOf, twins } from '/assets/js/playstyle-read.mjs?v=7b4cece368';
 
 export const FILTERS = [
   ['neutral', 'Neutral'],
@@ -725,8 +725,6 @@ function eachBlock(shown, state, follow) {
     }
     finds.append(item);
   };
-  const guard = expected(moves);
-  if (guard) say(blockedBy(guard));
   const pair = twins(moves);
   if (pair) {
     const [often, seldom] = pair.map((move) => ({

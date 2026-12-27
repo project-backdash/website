@@ -189,11 +189,11 @@ async function checks(playerPage, parsePlayerRoute) {
   find('a[href$="/playstyle"]').click();
   await ready('.ps-read');
   const tab = (name) => [...main.querySelectorAll('.style-tabs button')].find((b) => b.innerText === name);
-  assert(main.innerText.includes('Already works') && !main.innerText.includes('Practise next'), 'What to practise is for the player');
+  assert(main.innerText.includes('Strengths') && !main.innerText.includes('Weaknesses'), 'What to practise is for the player');
   const claim = [...main.querySelectorAll('.rk-btn')].find((b) => b.innerText === 'This is me');
   claim.click();
   await ready('.ps-read');
-  assert(main.innerText.includes('Practise next'), 'The player sees what to practise');
+  assert(main.innerText.includes('Weaknesses'), 'The player sees what to practise');
   claim.click();
   await ready('.ps-read');
   tab('Offense').click();
