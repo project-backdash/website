@@ -481,7 +481,7 @@ function overview(ctx, view) {
   ctx.playstyleLoaded
     .then(async () => {
       if (!ctx.playstyle || ctx.playstyle instanceof Error) return null;
-      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=2489448e0e');
+      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=59c2db05f7');
       return playstyleStrip(ctx.playstyle, `${ctx.path}/playstyle`);
     })
     .catch(() => null)
@@ -1426,7 +1426,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=04012d1053');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=4f8abea9f9');
     // The ranked games against each character, and the player most of them were against, from the season's sets.
     const record = async (character) => {
       const [rows, sets] = await Promise.all([matchupRows(ctx), season(ctx)]);

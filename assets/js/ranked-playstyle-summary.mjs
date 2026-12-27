@@ -7,12 +7,14 @@ import { el, empty, fmt, link, record as score, section } from '/assets/js/ranke
 import { meter, percent } from '/assets/js/playstyle-charts.mjs?v=f9eb08344f';
 import { notation } from '/assets/js/playstyle-notation.mjs?v=c62a95f53f';
 import { without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { clearlyApart, figures, lead, lines, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=20ad126e11';
+import { clearlyApart, figures, lead, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=20ad126e11';
 import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=794eb5f116';
 
 const TABS = [['offense', 'Offense'], ['defense', 'Defense'], ['movement', 'Movement']];
 const TOP_OPPONENTS = 10;
 const TOP_ADVICE = 4;
+// The figures the Overview shows.
+const STRIP = ['landed', 'given', 'big', 'broke', 'side'];
 
 function button(className, text, press) {
   const node = el('button', className, text);
@@ -197,17 +199,19 @@ export const SUMMARY = [
 // The same lines on the Overview, for the character with the most games: each leads to its tab. Null from too few games.
 export function playstyleStrip({ characters }, href) {
   const all = characters.find((each) => each.games.counted);
-  const said = all && all.games.counted >= FEW_GAMES ? lines(all) : [];
-  if (!said.length) return null;
+  const shown = all && all.games.counted >= FEW_GAMES ? figures(all).filter(({ key }) => STRIP.includes(key)) : [];
+  if (!shown.length) return null;
   const strip = el('section', 'ps-strip');
   const every = link('All stats', `${href}?character=${all.character}`);
   every.dataset.inPage = '';
-  const list = el('ul');
-  for (const { view, title, text } of said) {
-    const to = link(title, `${href}?character=${all.character}&view=${view}`, '');
-    to.dataset.inPage = '';
+  const list = el('ul', 'ps-top');
+  for (const figure of shown) {
     const item = el('li');
-    item.append(to, el('p', '', text));
+    item.append(el('b', '', said(figure)));
+    if (figure.of) item.append(meter(figure.part / figure.of));
+    const to = link(figure.title, `${href}?character=${all.character}&view=${figure.view}`, '');
+    to.dataset.inPage = '';
+    item.append(to);
     list.append(item);
   }
   strip.append(section('Playstyle', `${characterName(all.character)}, ${fmt(all.games.counted)} games`, every), list);
