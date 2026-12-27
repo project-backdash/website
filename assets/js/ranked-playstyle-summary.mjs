@@ -7,8 +7,8 @@ import { el, empty, fmt, link, record as score, section } from '/assets/js/ranke
 import { meter, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=1e9a3a45c7';
 import {
   called, changes, costs, covers, lead, lines, mostlyAgainst, practise, pressing, questions, sideOf, sidesByOpponent, works,
-} from '/assets/js/playstyle-read.mjs?v=7b4cece368';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=a5bcbcfbf6';
+} from '/assets/js/playstyle-read.mjs?v=bf6dfc99da';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=2d2bf29f07';
 
 const TABS = { offense: 'Offense', defense: 'Defense', movement: 'Movement' };
 const TOP_OPPONENTS = 10;
@@ -26,7 +26,7 @@ function button(className, text, press) {
 // ---- What the player leads with ----
 
 // The five most used moves, as circles like the ones on the map.
-function leadBlock({ title, text, moves }, open) {
+function leadBlock({ title, electrics, moves }, open) {
   const most = Math.max(...moves.map(({ uses }) => uses));
   const five = el('ol', 'ps-five');
   for (const { label, uses, of, onBlock } of moves) {
@@ -36,7 +36,8 @@ function leadBlock({ title, text, moves }, open) {
     item.append(circle, el('span', '', label));
     five.append(item);
   }
-  const line = el('p', '', `${text} `);
+  const line = el('p');
+  if (electrics) line.append('Electrics ', el('b', '', percent(electrics.part, electrics.of)), ` ${outOf(electrics.part, electrics.of)} `);
   line.append(button('ps-more', TABS.offense, () => open('offense')));
   const words = el('div');
   words.append(section(title), line);
@@ -110,7 +111,7 @@ const PICTURES = {
     rows(['Punished'], [
       ['At −15 or worse', 'big', 'good'],
       ['At −10 to −14', 'small', 'good'],
-      ['Own at −10 or worse', 'given', 'hit'],
+      ['Own moves', 'given', 'hit'],
     ].flatMap(([name, key, kind]) => {
       const { part, of } = sides[key];
       return of ? [{ name, under: outOf(part, of), kind, part, of, other: against?.cost?.[key] }] : [];
@@ -140,17 +141,17 @@ function questionsBlock({ all, row, others }, open) {
   return box;
 }
 
-// ---- What to practise and what works ----
+// ---- Weaknesses and strengths ----
 
-// Each with its number on the left, times a game or a share; the title opens the tab with the counts.
+// Each with its number on the left; the title opens the tab with the counts.
 function advice(items, open) {
   const list = el('ol', 'ps-advice');
-  for (const { title, view, text, start, often, part, of } of items) {
-    const [number, under] = of ? [percent(part, of), outOf(part, of)] : [often.toFixed(1), 'a game'];
+  for (const { title, view, text, part, of } of items) {
     const count = el('span', 'ps-count');
-    count.append(el('b', '', number), el('small', '', under));
+    count.append(el('b', '', percent(part, of)), el('small', '', outOf(part, of)));
     const words = el('div');
-    words.append(button('ps-title', title, () => open(view)), ...[text, start].filter(Boolean).map((line) => el('p', '', line)));
+    words.append(button('ps-title', title, () => open(view)));
+    if (text) words.append(el('p', '', text));
     const row = el('li');
     row.append(count, words);
     list.append(row);
@@ -172,7 +173,7 @@ function worksBlock({ all, row, book }, open) {
 
 function change({ label, here, usual }) {
   const line = el('span', 'ps-change');
-  line.append(`${label} `, el('b', '', here), el('small', '', `, usually ${usual}`));
+  line.append(`${label} `, el('b', '', here), el('small', '', ` (others ${usual})`));
   return line;
 }
 // The opponents met often enough to compare, with the ranked games won and lost beside what changes.
@@ -198,19 +199,19 @@ function opponentsBlock({ all, record }, choose) {
     holder.replaceChildren(
       table(
         'read',
-        ['Opponent', 'Counted', ...(ranked.size ? ['Ranked'] : []), 'What changes'],
+        ['Opponent', 'Counted', ...(ranked.size ? ['Ranked'] : []), 'Difference'],
         every.slice(0, open ? undefined : TOP_OPPONENTS).map(({ character, games, won, sets }) => {
           const name = characterName(character);
           const what = el('td');
           if (games < FEW_GAMES) {
-            what.append('Too few games counted');
+            what.append('–');
             what.classList.add('is-few');
           } else {
             if (!found.has(character)) found.set(character, changes(all, met.get(character)));
             const list = found.get(character).slice(0, TOP_CHANGES);
             if (list.length) what.append(...list.map(change));
             else {
-              what.append('Plays the usual game');
+              what.append('–');
               what.classList.add('is-few');
             }
           }
@@ -238,9 +239,9 @@ function opponentsBlock({ all, record }, choose) {
 // Against one opponent: every clear difference, as a bar with everyone else's marked on it.
 function changesBlock({ all, row }) {
   const found = changes(all, row);
-  if (!found.length) return block('What changes', '', el('p', 'ps-note', 'Nothing stands out from the other opponents.'));
+  if (!found.length) return null;
   return block(
-    'What changes',
+    'Difference',
     '',
     table(
       'changes',
@@ -306,7 +307,7 @@ export function playstyleStrip({ characters }, href) {
   const said = all && all.games.counted >= FEW_GAMES ? lines(all) : [];
   if (!said.length) return null;
   const strip = el('section', 'ps-strip');
-  const every = link('Playstyle', `${href}?character=${all.character}`);
+  const every = link('All stats', `${href}?character=${all.character}`);
   every.dataset.inPage = '';
   const list = el('ul');
   for (const { view, title, text } of said) {
@@ -316,6 +317,6 @@ export function playstyleStrip({ characters }, href) {
     item.append(to, el('p', '', text));
     list.append(item);
   }
-  strip.append(section('How they play', `${characterName(all.character)}, ${fmt(all.games.counted)} games`, every), list);
+  strip.append(section('Playstyle', `${characterName(all.character)}, ${fmt(all.games.counted)} games`, every), list);
   return strip;
 }

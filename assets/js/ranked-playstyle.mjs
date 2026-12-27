@@ -5,9 +5,9 @@ import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { mostlyAgainst, punishBook } from '/assets/js/playstyle-read.mjs?v=7b4cece368';
-import { SUMMARY } from '/assets/js/ranked-playstyle-summary.mjs?v=5d49685c7b';
-import { FEW_GAMES, FILTERS, VIEWS as COUNTS, many } from '/assets/js/ranked-playstyle-views.mjs?v=a5bcbcfbf6';
+import { mostlyAgainst, punishBook } from '/assets/js/playstyle-read.mjs?v=bf6dfc99da';
+import { SUMMARY } from '/assets/js/ranked-playstyle-summary.mjs?v=5c150fcf80';
+import { FEW_GAMES, FILTERS, VIEWS as COUNTS, many } from '/assets/js/ranked-playstyle-views.mjs?v=2d2bf29f07';
 
 // The read first, then the counts behind it.
 const VIEWS = [SUMMARY, ...COUNTS];

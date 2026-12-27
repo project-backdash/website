@@ -600,9 +600,6 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rk-ps .ps-move:not(.is-plus) text { paint-order: stroke; stroke: rgb(22 10 12 / 45%); stroke-width: 3px; stroke-linejoin: round; }
 
 /* What stands out in a picture, said under it */
-.ps-finds { margin: 14px 0 0; padding: 0; list-style: none; }
-.ps-finds li { margin: 0; padding: 9px 0; border-top: 1px solid var(--hairline); font-size: 17px; line-height: 1.45; }
-.ps-finds button { min-height: 32px; margin-left: 6px; padding: 0; border: 0; background: none; color: var(--gold); font: 600 16px/1.4 var(--font-ui); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
 
 /* Two blocked moves side by side: the bar is the first, the mark on it the second */
 .ps-picks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
@@ -705,7 +702,6 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
   .ps-to td small { font-size: 13px; }
   .rk-ps-ends tr { grid-template-columns: minmax(0,1fr) 104px 80px; }
   .rk-ps .rk-ps-ends thead small { white-space: normal; }
-  .ps-finds li { font-size: 16px; }
   .ps-way-cell b { font-size: 14px; }
 }
 @container rk (max-width: 330px) {

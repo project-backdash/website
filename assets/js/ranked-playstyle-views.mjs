@@ -7,7 +7,7 @@ import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
 import { ACTIONS, BREAKS, ENDS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
 import { compass, flowchart, frameColumns, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=1e9a3a45c7';
-import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf, stopped, turnOf, twins } from '/assets/js/playstyle-read.mjs?v=7b4cece368';
+import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf, turnOf } from '/assets/js/playstyle-read.mjs?v=bf6dfc99da';
 
 export const FILTERS = [
   ['neutral', 'Neutral'],
@@ -177,7 +177,7 @@ function moveBlocks(shown, state, { changed, follow, following }) {
   const uses = () => sources(shown).map((each) => total(each.moves, state.filter));
   const legend = el('div', 'ps-legend');
   const key = el('span');
-  key.append(el('i', 'ps-key is-hit'), 'Hit back when blocked');
+  key.append(el('i', 'ps-key is-hit'), 'Punished on block');
   legend.append(key, el('span', '', 'Bigger: used more'));
   const top = el('div', 'ps-map-top');
   top.append(situation, legend);
@@ -215,7 +215,7 @@ function moveBlocks(shown, state, { changed, follow, following }) {
                   label: short(move),
                   words: move.name.split(' '),
                   name: move.name && move.name !== short(move) ? move.name : `${percent(move[state.filter], used, 1)} of moves`,
-                  note: [many(move[state.filter], 'time'), ...(chances ? [`Hit back on ${fmt(hit)} of ${many(chances, 'block')}`] : [])],
+                  note: [many(move[state.filter], 'time'), ...(chances ? [`Punished on ${fmt(hit)} of ${many(chances, 'block')}`] : [])],
                   share: percent(move[state.filter], used, 1),
                   onBlock: move.onBlock,
                   uses: move[state.filter],
@@ -280,7 +280,7 @@ export function punishedBlock(shown) {
     many(total(every, 'hit'), 'time'),
     table(
       'punished',
-      ['Move', 'On block', ...(others ? [`vs ${characterName(row.character)}`, 'vs others'] : [heading('Hit back', 'of blocks'), heading('Per use', 'single moves')])],
+      ['Move', 'On block', ...(others ? [`vs ${characterName(row.character)}`, 'vs others'] : [heading('Punished', 'of blocks'), heading('Per use', 'single moves')])],
       rows.map((move) => {
         const other = before.get(named(move)) ?? { hit: 0, blocked: 0 };
         const cell = moveCell(move);
@@ -714,41 +714,7 @@ function eachBlock(shown, state, follow) {
     FEW,
     'Attacks that got blocked',
   );
-  const finds = el('ul', 'ps-finds');
-  const say = (text, title, press) => {
-    const item = el('li', '', `${text} `);
-    if (title) {
-      const button = el('button', '', title);
-      button.type = 'button';
-      button.addEventListener('click', press);
-      item.append(button);
-    }
-    finds.append(item);
-  };
-  const pair = twins(moves);
-  if (pair) {
-    const [often, seldom] = pair.map((move) => ({
-      name: called(move),
-      share: percent(move.attacks, move.chances),
-      blocked: move.of >= HANDFUL ? ` and ${percent(move.blocked, move.of)} get blocked` : '',
-    }));
-    say(
-      `${often.name} and ${seldom.name} both leave ${signed(pair[0].frames)}. After ${often.name} an attack follows ${often.share} of the time${often.blocked}. After ${seldom.name} it is ${seldom.share}${seldom.blocked}.`,
-      'Compare them',
-      () => follow(moveKey(pair[0]), moveKey(pair[1])),
-    );
-  }
-  const late = stopped(all, row);
-  if (late) {
-    const slowest = gap(late.open);
-    say(
-      `After a blocked ${called(late.move)} (${signed(late.move.frames)}), ${late.command} gets interrupted ${percent(late.part, late.of)} of the time.` +
-        (slowest ? ` At its usual delay, ${slowest}.` : ''),
-      'See it',
-      () => follow(moveKey(late.move)),
-    );
-  }
-  return { picture, block: block('After each blocked move', 'Most attacks first', picture, ...(finds.children.length ? [finds] : [])) };
+  return { picture, block: block('After each blocked move', 'Most attacks first', picture) };
 }
 
 // ---- Defense ----
@@ -815,11 +781,6 @@ function punishBlock(shown) {
   const { games, rows } = row.blockPunishes;
   const from = sources(shown).map((each) => each.blockPunishes);
   const chances = ({ blockPunishes: { rows } }) => total(rows, 'punished') + total(rows, 'missed');
-  // An attack after such a block is not yet a punish, so the columns above say more than this list.
-  const free = row.afterBlocking?.find(({ frames }) => frames === 10);
-  const note = el('p', 'ps-note');
-  if (free?.chances >= FEW)
-    note.textContent = `An attack follows ${percent(free.attack + free.throw, free.chances)} of blocks at −10 or worse. Moves that push out of reach are not counted here.`;
   return block(
     'Block punishes',
     `${fmt(games)} of ${many(row.games.counted, 'game')} checked`,
@@ -839,7 +800,6 @@ function punishBlock(shown) {
         return [cell, ...of.map(([part, whole]) => rate(part, whole)), ...(others ? [] : [used])];
       }),
     ),
-    ...(note.textContent ? [note] : []),
   );
 }
 
