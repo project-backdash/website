@@ -399,6 +399,52 @@ export function changes(all, row) {
   return found.sort((a, b) => b.z - a.z);
 }
 
+// ---- The figures ----
+
+// The few numbers that say most about each part of the game: `part` of `of`, or `pace`, so many a round over `rounds`.
+// `player` is whose they are, since one opponent's counts carry that opponent's name. Null where nothing was counted.
+const FIGURES = [
+  ['offense', 'electrics', 'Electrics', (row, player) => {
+    if (player.character !== 'devil_jin') return null;
+    const fists = (name) => total(row.moves.filter((move) => move.name === name), 'neutral');
+    return { part: fists('EWGF'), of: fists('EWGF') + fists('WGF') };
+  }],
+  ['offense', 'landed', 'Attacks landed at plus', (row, player) => {
+    const cover = covers(player, row);
+    return cover && { part: (cover.lows.landed ?? 0) + (cover.rest.landed ?? 0), of: cover.lows.of + cover.rest.of };
+  }],
+  ['offense', 'open', 'Lows and throws at plus', (row, player) => {
+    const cover = covers(player, row);
+    return cover && { part: cover.lows.uses + cover.throws, of: cover.of };
+  }],
+  ['offense', 'given', 'Punished on block', (row) => costs(row)?.given],
+  ['defense', 'big', 'Punishes at −15 or worse', (row) => costs(row)?.big],
+  ['defense', 'small', 'Punishes at −10 to −14', (row) => costs(row)?.small],
+  ['defense', 'broke', 'Throws broken', ({ throwBreaks }) => {
+    const rows = Object.values(throwBreaks);
+    return { part: total(rows, 'broke'), of: total(rows, 'chances') };
+  }],
+  ['movement', 'side', 'Sidesteps to the right', ({ movement }) => movement && { part: movement.sidesteps.right, of: steps(movement) }],
+  ['movement', 'steps', 'Sidesteps a round', ({ movement }) => movement && { pace: steps(movement), rounds: movement.rounds }],
+  ['movement', 'backdashes', 'Backdashes a round', ({ movement }) => movement && { pace: movement.backdashes, rounds: movement.rounds }],
+  ['movement', 'waveDashes', 'Wave dashes a round', ({ movement }) => movement?.waveDashes ? { pace: movement.waveDashes, rounds: movement.rounds } : null],
+];
+export function figures(row, player = row) {
+  return FIGURES.flatMap(([view, key, title, read]) => {
+    const found = read(row, player);
+    return found && (found.of >= HANDFUL || found.rounds) ? [{ view, key, title, ...found }] : [];
+  });
+}
+// Whether two of the same figure are clearly apart, by the same rules as `changes`.
+export function clearlyApart(a, b) {
+  if (a.rounds) {
+    const [x, y] = [a.pace / a.rounds, b.pace / b.rounds];
+    if (a.rounds < ROUNDS || b.rounds < ROUNDS || y < 0.5 || Math.abs(x / y - 1) < PACE) return false;
+    return Math.abs(x - y) / Math.sqrt(y / a.rounds + y / b.rounds) >= SURE;
+  }
+  return Math.abs(apart(a.part, a.of, b.part, b.of)) >= SURE && Math.abs(a.part / a.of - b.part / b.of) >= 0.05;
+}
+
 // Who the ranked games against a character were mostly against: what changes there may be about that player, and not
 // about the character. Nothing where no one player makes up more than half.
 export function mostlyAgainst({ wins, losses, rival }) {
@@ -619,7 +665,7 @@ export function works(all, row, book) {
     (a, b) => share(b[1].broke, b[1].chances) - share(a[1].broke, a[1].chances),
   );
   if (held.chances >= HANDFUL && held.broke / held.chances >= 0.5)
-    put('defense', `${button} throws broken`, held.broke, held.chances, '');
+    put('defense', `Throw breaks: ${button}`, held.broke, held.chances, '');
   // Lows and throws over a downed opponent.
   const over = one ? null : covers(all, row)?.okizeme;
   if (over && over.of >= 100 && over.open >= over.of * 0.15)

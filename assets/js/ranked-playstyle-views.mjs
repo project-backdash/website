@@ -5,9 +5,10 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
 import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
 import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
-import { ACTIONS, BREAKS, ENDS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { compass, flowchart, frameColumns, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=1e9a3a45c7';
-import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf, turnOf } from '/assets/js/playstyle-read.mjs?v=bf6dfc99da';
+import { ACTIONS, BREAKS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
+import { choiceList, followed, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=f9eb08344f';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=c62a95f53f';
+import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf } from '/assets/js/playstyle-read.mjs?v=20ad126e11';
 
 export const FILTERS = [
   ['neutral', 'Neutral'],
@@ -26,11 +27,9 @@ const RESULTS = [
 // The rows shown before "Show all".
 const TOP_MOVES = 8;
 const TOP_CHOICES = 8;
-const TOP_FLOWS = 7;
 const TOP_OPPONENTS = 10;
 const TOP_PUNISHED = 6;
 const TOP_BOOK = 8;
-const TOP_ENDS = 4;
 // Fewer than this says little, and fewer than a handful is shown as a plain count.
 const FEW_MOVES = 100;
 const FEW = 30;
@@ -62,7 +61,8 @@ function rate(part, of, few = FEW) {
   return cell;
 }
 function moveCell(row) {
-  const cell = el('td', 'rk-ps-move', short(row));
+  const cell = el('td', 'rk-ps-move');
+  cell.append(notation(short(row)));
   if (short(row) === row.name) cell.append(el('small', '', row.command));
   else if (row.name) cell.append(el('small', '', row.name));
   return cell;
@@ -182,26 +182,13 @@ function moveBlocks(shown, state, { changed, follow, following }) {
   const top = el('div', 'ps-map-top');
   top.append(situation, legend);
   const blocked = new Map(shown.row.movesOnBlock.map((move) => [named(move), move]));
-  const missing = el('p', 'ps-note');
-  // What the map leaves out: the moves whose frames on block the file does not have. Throws have none to miss.
-  function leftOut(used) {
-    const thrown = new Set(shown.row.throws.map(named));
-    const out = shown.row.moves
-      .filter((move) => state.filter !== 'combo' && move[state.filter] && move.onBlock === null && !thrown.has(named(move)))
-      .sort((a, b) => b[state.filter] - a[state.filter]);
-    const first = out.slice(0, 3).map((move) => `${short(move)} ×${fmt(move[state.filter])}`).join(', ');
-    missing.textContent = out.length
-      ? `Not on the map: ${percent(total(out, state.filter), used)} of moves have no frames on block yet. ${first}${out.length > 3 ? ` and ${out.length - 3} more` : ''}.`
-      : '';
-  }
   const scope = el('span', 'sec-note');
   function line() {
     const [used] = uses();
-    leftOut(used);
     scope.textContent = FILTERS.find(([id]) => id === state.filter)[1];
     // In a combo nothing is blocked, so the frames say nothing there.
     const moves = shown.row.moves.filter(
-      (move) => state.filter !== 'combo' && move[state.filter] && move.onBlock !== null && move[state.filter] >= used / 500,
+      (move) => state.filter !== 'combo' && move[state.filter] && move.onBlock !== null && move[state.filter] >= used / 100,
     );
     legend.hidden = !moves.length;
     picture.replaceChildren(
@@ -262,7 +249,7 @@ function moveBlocks(shown, state, { changed, follow, following }) {
   const list = block('Most used', '', holder);
   list.querySelector('.sec-head').append(scope);
   return {
-    picture: block('Moves', '', top, picture, missing),
+    picture: block('Moves', '', top, picture),
     list,
     mark: (key) => picture.firstChild?.mark(key),
   };
@@ -313,14 +300,14 @@ function executionBlock(shown) {
   // Only Devil Jin's two fists are told apart for certain.
   if (all.character === 'devil_jin')
     for (const [key, name] of FILTERS.filter(([id]) => ['neutral', 'okizeme', 'combo'].includes(id)))
-      put(`Electrics, ${name.toLowerCase()}`, 'EWGF of all EWGF and WGF', ({ moves }) => {
+      put(`Electrics, ${name.toLowerCase()}`, '', ({ moves }) => {
         const fists = (called) => total(moves.filter((move) => move.name === called), key);
         return [fists('EWGF'), fists('EWGF') + fists('WGF')];
       });
   const jab = jabs(all, row);
   if (jab) {
     const { plain, better } = jab;
-    put(`${better.command}, not ${plain.command}`, `Blocked single jabs. ${better.command} leaves ${signed(better.frames)}, ${plain.command} leaves ${signed(plain.frames)}`, (each) => {
+    put(`${better.command}, not ${plain.command}`, `Blocked jabs: ${better.command} is ${signed(better.frames)}, ${plain.command} is ${signed(plain.frames)}`, (each) => {
       const found = each === row ? jab : jabs(all, each);
       return found ? [found.better.blocked, found.all] : [0, 0];
     });
@@ -380,25 +367,20 @@ const CHOICES = {
 };
 const KINDS = [
   ['attack', 'Attack'],
-  ['throw', 'Throw'],
-  ['step', 'Sidestep'],
-  ['dash', 'Dash'],
-  ['guard', 'Block or duck'],
+  ['step', 'Movement'],
+  ['guard', 'Guard'],
   ['hit', 'Got hit'],
   ['other', 'Other'],
 ];
 if (Object.keys(CHOICES).length !== ACTIONS.length - 1) throw new Error('An action after a block has no name.');
 
-// The parts of a column. Lows stand with the throws where the character's lows are known: a standing guard stops
-// neither.
-const kindsOf = (low) => KINDS.map(([kind, name]) => [kind, kind === 'throw' && low ? 'Low or throw' : name]);
-function split(step, low) {
-  const lows = low ? total(step.attacks.filter(({ command }) => low(command)), 'uses') : 0;
+// What follows a block as one of five: every step and dash is a move away or in.
+const PLAN_OF = { throw: 'attack', step: 'step', dash: 'step', guard: 'guard', hit: 'hit', other: 'other' };
+function split(step) {
   const uses = Object.fromEntries(KINDS.map(([kind]) => [kind, 0]));
-  uses.attack = step.attack - lows;
-  uses.throw = lows;
-  for (const [key, [, kind]] of Object.entries(CHOICES)) uses[kind] += step[key];
-  return kindsOf(low).map(([kind, name]) => ({ kind, name, uses: uses[kind] }));
+  uses.attack = step.attack;
+  for (const [key, [, kind]] of Object.entries(CHOICES)) uses[PLAN_OF[kind]] += step[key];
+  return KINDS.map(([kind, name]) => ({ kind, name, uses: uses[kind] }));
 }
 
 // Every attack is a choice of its own beside the other actions, most frequent first.
@@ -442,33 +424,20 @@ function situations(kind, { all, row, others }) {
   return found;
 }
 
-// The habits worth knowing: the one choice made most often after a move, where it came up often enough to say so.
-function habits(found, few, low) {
-  return [...found]
-    .filter(([, { group, now }]) => group === 'Moves' && now.chances >= few)
-    .map(([key, situation]) => {
-      const usual = choices(situation.now, low).find((choice) => !['hit', 'other', 'attack', 'block'].includes(choice.key));
-      return { key, situation, usual };
-    })
-    .filter(({ usual, situation }) => usual && usual.uses / situation.now.chances >= 0.2)
-    .sort((a, b) => b.usual.uses - a.usual.uses)
-    .slice(0, TOP_FLOWS);
-}
-
-// The chosen situation as a flowchart and the habits to choose from. `kind` is also its name in `state`.
+// The chosen situation and what followed it. `kind` is also its name in `state`.
 function followBlocks(kind, shown, state, chosen) {
   const { row, all, others } = shown;
   const found = situations(kind, shown);
   if (!found.size) return null;
   const low = lowsOf(all.character);
-  const usual = habits(found, others ? 10 : 25, low);
-  const mostSeen = [...found].filter(([, { group }]) => group === 'Frames').sort((a, b) => b[1].now.chances - a[1].now.chances)[0];
+  // The move blocked most, or the frames met most where no move was blocked often enough.
+  const most = (group, few) => [...found].filter(([, each]) => each.group === group && each.now.chances >= few).sort((a, b) => b[1].now.chances - a[1].now.chances)[0];
+  const usual = most('Moves', FEW) ?? most('Frames', 0) ?? [...found][0];
   // A choice the reader made stays where it exists; the one the page made is made again.
   const own = state[kind] !== null && state[kind] !== state.usual[kind] && found.has(String(state[kind]));
-  state.usual[kind] = usual[0]?.key ?? mostSeen[0];
+  state.usual[kind] = usual[0];
   if (!own) state[kind] = state.usual[kind];
   const holder = el('div');
-  const list = el('ol', 'ps-habits');
   const options = [...found].filter(([key, { group, now }]) => group === 'Frames' || now.chances >= 5 || key === state[kind]);
   const field = picker(
     'Blocked',
@@ -497,14 +466,11 @@ function followBlocks(kind, shown, state, chosen) {
   // What is quick enough to stop this attack out of the player's own pressure before it comes out.
   const hole = (situation, { key, label }) => {
     const attack = kind === 'afterBlocked' && key.startsWith('attack ') && situation.now.attacks.find(({ command }) => command === label);
-    return attack ? gap(attack.open) : '';
+    if (!attack) return '';
+    const of = ended(attack.results);
+    const came = of >= HANDFUL ? [`${percent(landed(attack.results), of)} landed`, `${percent(attack.results.interrupted, of)} interrupted`] : [];
+    return [...came, gap(attack.open)].filter(Boolean).join(', ');
   };
-  const results = el('div');
-  function ends() {
-    const shownNow = [found.get(String(state[kind])), kind === 'afterBlocked' && state.beside && found.get(state.beside)].filter(Boolean);
-    const box = endsBlock(shownNow);
-    results.replaceChildren(...(box ? [box] : []));
-  }
   // The player's own moves can be set beside each other, the ones that leave the same frames first.
   function offer() {
     const own = found.get(String(state[kind]));
@@ -537,15 +503,17 @@ function followBlocks(kind, shown, state, chosen) {
     const most = (key) => Math.max(part(0, key), part(1, key));
     const keys = [...new Set([...maps[0].keys(), ...maps[1].keys()])].sort((a, b) => most(b) - most(a));
     const heads = both.map((each, at) => {
-      const head = el('span', '', each.label);
+      const head = el('span');
+      head.append(notation(each.label));
       head.prepend(el('i', at ? 'ps-tickmark' : 'ps-key is-first'));
       head.append(el('small', '', `${each.frames === null ? '' : `${signed(each.frames)}, `}${many(each.now.chances, 'block')}`));
       return head;
     });
     holder.replaceChildren(
-      table('beside', ['Next', ...heads], keys.slice(0, open ? undefined : TOP_CHOICES).map((key) => {
+      table('beside', ['Action', ...heads], keys.slice(0, open ? undefined : TOP_CHOICES).map((key) => {
         const choice = maps[0].get(key) ?? maps[1].get(key);
-        const cell = el('td', `rk-ps-move is-${choice.kind}`, choice.label);
+        const cell = el('td', `rk-ps-move is-${choice.kind}`);
+        cell.append(key.startsWith('attack ') ? notation(choice.label) : choice.label);
         cell.append(meter(part(0, key), part(1, key)));
         return [cell, ...both.map((each, at) => {
           const said = share(maps[at].get(key)?.uses ?? 0, each.now.chances);
@@ -577,33 +545,34 @@ function followBlocks(kind, shown, state, chosen) {
       before.set('rest', (rest?.chances ?? 0) - rows.slice(0, -1).reduce((sum, { key }) => sum + (before.get(key) ?? 0), 0));
     }
     const said = (uses, of) => (of < HANDFUL ? `${fmt(uses)} of ${fmt(of)}` : percent(uses, of));
-    const start = [
-      ...(who ? [el('small', '', who)] : []),
-      el('strong', '', label),
-      ...(name && name !== label ? [el('span', '', name)] : []),
-      ...(typeof frames === 'number' ? [el('span', '', `${signed(frames)} on block`)] : []),
-      el('small', '', `Blocked ${many(now.chances, 'time')}`),
-      ...(now.chances < FEW ? [el('small', '', 'Small sample')] : []),
-    ];
+    const start = el('div', 'ps-from');
+    const title = el('strong');
+    title.append(group === 'Moves' ? notation(label) : label);
+    const under = [
+      who,
+      name && name !== label ? name : '',
+      typeof frames === 'number' ? `${signed(frames)} on block` : '',
+      `blocked ${many(now.chances, 'time')}`,
+      now.chances < FEW ? 'small sample' : '',
+    ].filter(Boolean).join(', ');
+    start.append(title, el('small', '', under[0].toUpperCase() + under.slice(1)));
     holder.replaceChildren(
-      flowchart(
-        start,
+      start,
+      followed(
         rows.map((choice) => ({
           ...choice,
           share: said(choice.uses, now.chances),
           note: hole({ frames, now }, choice),
           ...(compared && { other: rest?.chances ? said(before.get(choice.key) ?? 0, rest.chances) : '–' }),
         })),
-        ['Next', 'Share', compared ? 'vs others' : 'Times'],
+        ['Action', 'Share', compared ? 'vs others' : 'Times'],
       ),
     );
     moreButton(holder, every.length, TOP_CHOICES + 1, open, draw);
     mark();
   }
   function mark() {
-    ends();
     control.value = String(state[kind]);
-    for (const button of list.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.key === state[kind]));
   }
   function follow(key, beside = null) {
     state[kind] = key;
@@ -613,128 +582,84 @@ function followBlocks(kind, shown, state, chosen) {
     // On a phone the flowchart can be off the screen from where it was chosen.
     holder.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
-  for (const { key, situation, usual: choice } of usual) {
-    const button = el('button');
-    button.type = 'button';
-    button.dataset.key = key;
-    const from = el('span', 'ps-habit-from', situation.label);
-    const under = situation.who || (typeof situation.frames === 'number' ? signed(situation.frames) : '');
-    if (under) from.append(el('small', '', under));
-    // The arrow is as thick as the choice is common.
-    const arrow = el('span', `ps-arrow is-${choice.kind}`);
-    arrow.style.setProperty('--thick', `${(3 + (15 * choice.uses) / situation.now.chances).toFixed(1)}px`);
-    const often = el('span', 'ps-habit-share', percent(choice.uses, situation.now.chances));
-    often.append(el('small', '', `${fmt(choice.uses)} of ${fmt(situation.now.chances)}`));
-    const next = el('span', '', choice.label);
-    // The frames are the opponent's own after their move, so the player's are the other way round.
-    const turn = turnOf(-situation.frames, choice.key);
-    if (turn) next.append(el('small', '', turn));
-    button.append(from, arrow, next, often);
-    button.addEventListener('click', () => follow(key));
-    const item = el('li');
-    item.append(button);
-    list.append(item);
-  }
   draw(false);
   const { movement, games } = row;
   // Said only where many games are missing.
   const note = movement && movement.games < 0.9 * games.counted ? `${fmt(movement.games)} of ${many(games.counted, 'game')}` : '';
-  const name = characterName(all.character);
   return {
     found,
     follow,
-    chart: block(kind === 'afterBlocked' ? `After ${name} is blocked` : `After ${name} blocks`, note, picks, holder),
-    results,
-    habits: usual.length ? block('Flowcharts', '', list) : null,
+    chart: block('Next', note, picks, holder),
   };
 }
 
-// How the attacks after a blocked move ended, for one move or for two beside each other: nothing until the file says.
-const ENDED = {
-  counter: ['Counter hit', 'good'],
-  hit: ['Hit', 'attack'],
-  traded: ['Traded', 'throw'],
-  blocked: ['Blocked', 'other'],
-  missed: ['Missed', 'missed'],
-  interrupted: ['Interrupted', 'hit'],
-};
-function key(kinds) {
-  const legend = el('div', 'ps-legend');
-  for (const [name, kind] of kinds) {
-    const item = el('span');
-    item.append(el('i', `ps-key is-${kind}`), name);
-    legend.append(item);
-  }
-  return legend;
-}
-function endsBlock(situations) {
-  const rows = situations.flatMap(({ now, label }) => now.attacks.map((attack) => ({ ...attack, after: label, of: ended(attack.results), part: attack.uses / now.chances })));
-  const known = rows.filter(({ of }) => of >= HANDFUL);
-  if (!known.length) return null;
-  // The attacks followed with most, and each one's rows together.
-  const names = [...new Set([...known].sort((a, b) => b.part - a.part).map(({ command }) => command))].slice(0, TOP_ENDS);
-  const lines = names.flatMap((name) => known.filter(({ command }) => command === name)).map(({ command, after, of, results }) => {
-    const cell = el('td', 'rk-ps-move', command);
-    cell.append(el('small', '', `${many(of, 'time')} after ${after}`));
-    cell.append(parts(ENDS.map((end) => ({ kind: ENDED[end][1], uses: results[end] })), of, 0.12));
-    return [cell, rate(landed(results), of), rate(results.interrupted, of)];
-  });
-  return block('How those attacks ended', '', key(Object.values(ENDED)), table('ends', ['Attack', 'Landed', 'Interrupted'], lines));
-}
-
-// The most blocked moves, the ones an attack follows most often first: what came next, and under each how often those
-// attacks got blocked. A tall gold column over a long bar is a habit that opponents have seen. What stands out is said
-// under it.
-const TOP_COLUMNS = 14;
-const NARROW_COLUMNS = 8;
+// The player's own moves that were blocked most and what they did next. The number at the end is how many of the attacks
+// that followed were blocked too.
+const TOP_BLOCKED = 10;
 function eachBlock(shown, state, follow) {
   const { all, row } = shown;
-  const moves = pressing(all, row);
+  const moves = pressing(all, row).slice(0, TOP_BLOCKED);
   if (moves.length < 3) return null;
-  const low = lowsOf(all.character);
   const stepOf = (move) => row.movesOnBlock.find((each) => named(each) === named(move));
-  const columns = moves
-    .slice(0, TOP_COLUMNS)
-    .map((move, at) => ({ move, rare: at >= NARROW_COLUMNS }))
-    .sort((a, b) => b.move.attacks / b.move.chances - a.move.attacks / a.move.chances);
-  const picture = frameColumns(
-    columns.map(({ move, rare }) => ({
+  const picture = choiceList(
+    moves.map((move) => ({
       key: moveKey(move),
       title: called(move),
-      under: signed(move.frames),
-      rare,
+      drawn: true,
+      under: `${signed(move.frames)}, ${fmt(move.chances)}×`,
       name: `${called(move)}, ${signed(move.frames)} on block`,
       chances: move.chances,
-      parts: split(stepOf(move), low),
-      hang: move.of >= HANDFUL ? { part: move.blocked, of: move.of } : null,
+      parts: split(stepOf(move)),
+      last: move.of >= HANDFUL ? percent(move.blocked, move.of) : '–',
     })),
-    kindsOf(low),
+    KINDS,
     [state.afterBlocked, state.beside],
     (key) => follow(key),
     FEW,
-    'Attacks that got blocked',
+    ['Blocked move', 'Next', 'Next blocked'],
   );
-  return { picture, block: block('After each blocked move', 'Most attacks first', picture) };
+  return { picture, block: block('After a blocked move', '', picture) };
 }
 
 // ---- Defense ----
 
-function columnBlock(shown, state, follow) {
+// The opponents' moves blocked most.
+function blockedList(shown, state, follow) {
+  const { all, row } = shown;
+  const moves = (row === all ? all.opponents : [row])
+    .flatMap((other) => other.movesBlocked.map((move) => ({ ...move, who: other.character })))
+    .filter(({ chances }) => chances >= HANDFUL)
+    .sort((a, b) => b.chances - a.chances)
+    .slice(0, TOP_BLOCKED);
+  if (!moves.length) return null;
+  const picture = choiceList(
+    moves.map((move) => ({
+      key: moveKey(move, move.who),
+      title: short(move),
+      drawn: true,
+      under: [row === all && characterName(move.who), move.onBlock === null ? '' : signed(move.onBlock)].filter(Boolean).join(', '),
+      name: `${characterName(move.who)} ${short(move)}`,
+      chances: move.chances,
+      parts: split(move),
+      last: fmt(move.chances),
+    })),
+    KINDS,
+    state.afterBlocking,
+    follow,
+    FEW,
+    ['Blocked move', 'Next', 'Times'],
+  );
+  return { picture, block: block('After blocking a move', '', picture) };
+}
+function rangeBlock(shown, state, follow) {
   const steps = shown.row.afterBlocking;
-  const low = lowsOf(shown.all.character);
-  const ranges = [...STEPS.entries()].reverse().flatMap(([at, frames]) => {
+  const ranges = [...STEPS.entries()].flatMap(([at, frames]) => {
     const step = steps[at];
     if (!step.chances) return [];
-    return [{
-      key: String(frames),
-      title: Math.abs(frames) === 10 ? `${frames > 0 ? '≥' : '≤'} ${signed(frames)}` : STEP_NAMES[frames],
-      name: STEP_NAMES[frames],
-      chances: step.chances,
-      parts: split(step, low),
-    }];
+    return [{ key: String(frames), title: STEP_NAMES[frames], name: STEP_NAMES[frames], chances: step.chances, parts: split(step), last: fmt(step.chances) }];
   });
-  const picture = frameColumns(ranges, kindsOf(low), state.afterBlocking, follow, FEW);
-  return { picture, block: block('Frame advantage after blocking', '', picture) };
+  const picture = choiceList(ranges, KINDS, state.afterBlocking, follow, FEW, ['Frames', 'Next', 'Times']);
+  return { picture, block: block('By frame advantage', '', picture) };
 }
 
 function breakBlock(shown) {
@@ -786,17 +711,14 @@ function punishBlock(shown) {
     `${fmt(games)} of ${many(row.games.counted, 'game')} checked`,
     table(
       'punishes',
-      ['On block', ...columns(shown, 'Punished', chances, 'chance'), ...(others ? [] : ['Used'])],
+      ['On block', ...columns(shown, 'Punished', chances, 'chance'), ...(others ? [] : ['Mostly'])],
       rows.map((item, index) => {
         const of = from.map(({ rows }) => [rows[index].punished, rows[index].punished + rows[index].missed]);
         const cell = el('td', 'ps-frames', index === rows.length - 1 ? `−${item.frames} and worse` : `−${item.frames}`);
         if (of[0][1]) cell.append(meter(of[0][0] / of[0][1], of[1]?.[1] ? of[1][0] / of[1][1] : undefined));
         const used = el('td', 'rk-r ps-used');
-        for (const { command, uses } of item.responses) {
-          const line = el('span');
-          line.append(el('b', '', command), ' ', el('small', '', `×${fmt(uses)}`));
-          used.append(line);
-        }
+        const [most] = item.responses;
+        if (most) used.append(notation(most.command), ' ', el('small', '', `×${fmt(most.uses)}`));
         return [cell, ...of.map(([part, whole]) => rate(part, whole)), ...(others ? [] : [used])];
       }),
     ),
@@ -827,12 +749,13 @@ export function bookBlock({ all, row, book }) {
         'book',
         ['Move', 'On block', told ? 'Launched' : 'Punished', 'Mostly'],
         book.slice(0, open ? undefined : TOP_BOOK).map((move) => {
-          const cell = el('td', 'rk-ps-move', short(move));
+          const cell = el('td', 'rk-ps-move');
+          cell.append(notation(short(move)));
           const under = [row === all && characterName(move.character), move.name !== short(move) && move.name].filter(Boolean);
           if (under.length) cell.append(el('small', '', under.join(', ')));
           cell.append(parts(answers.map(([key, , kind]) => ({ kind, uses: move[key] })), move.blocked));
           const usual = el('td', 'rk-r ps-used');
-          if (move.usual) usual.append(el('b', '', move.usual.command), ' ', el('small', '', `×${fmt(move.usual.results.punish)}`));
+          if (move.usual) usual.append(notation(move.usual.command), ' ', el('small', '', `×${fmt(move.usual.results.punish)}`));
           return [cell, signed(move.frames), rate(told ? move.launched : move.punished, move.blocked), usual];
         }),
       ),
@@ -846,50 +769,42 @@ export function bookBlock({ all, row, book }) {
 // ---- Movement ----
 
 const STEPS_TAKEN = [
-  ['Sidestep left', 'SSL', (moved) => moved.sidesteps.left, 'left', 'step'],
-  ['Sidestep right', 'SSR', (moved) => moved.sidesteps.right, 'right', 'step'],
-  ['Sidewalk left', 'SWL', (moved) => moved.sidewalks.left, 'left', 'step'],
-  ['Sidewalk right', 'SWR', (moved) => moved.sidewalks.right, 'right', 'step'],
-  ['Backdash', 'BD', (moved) => moved.backdashes, 'down', 'dash'],
-  ['Wave dash', 'WD', (moved) => moved.waveDashes, 'up', 'dash'],
+  ['Sidestep left', 'SSL', (moved) => moved.sidesteps.left],
+  ['Sidestep right', 'SSR', (moved) => moved.sidesteps.right],
+  ['Sidewalk left', 'SWL', (moved) => moved.sidewalks.left],
+  ['Sidewalk right', 'SWR', (moved) => moved.sidewalks.right],
+  ['Backdash', 'BD', (moved) => moved.backdashes],
+  ['Wave dash', 'WD', (moved) => moved.waveDashes],
 ];
-
-function compassBlock(shown) {
-  const { row, others } = shown;
-  const ways = STEPS_TAKEN.map(([name, , read, side, kind]) => ({
-    name, side, kind,
-    value: read(row.movement) / row.movement.rounds,
-    ...(others?.movement.rounds && { other: read(others.movement) / others.movement.rounds }),
-  }));
-  const picture = compass(ways);
-  picture.setAttribute('role', 'img');
-  picture.setAttribute('aria-label', ways.map((way) => `${way.name} ${way.value.toFixed(1)} per round`).join(', '));
-  const legend = el('p', 'ps-caption');
-  if (others) legend.append(el('i', 'ps-tickmark'), 'vs others');
-  return block('Per round', '', picture, ...(others ? [legend] : []));
-}
 
 function movementBlock(shown) {
   const { row, others } = shown;
   const from = sources(shown).map((each) => each.movement);
-  const pace = (moved, read, digits = 2) => (moved.rounds ? (read(moved) / moved.rounds).toFixed(digits) : '–');
+  const pace = (moved, read, digits = 1) => (moved.rounds ? (read(moved) / moved.rounds).toFixed(digits) : '–');
   const cell = (moved, read) => {
     const node = el('td', moved.games < FEW_GAMES ? 'rk-r is-few' : 'rk-r');
     node.append(el('b', '', pace(moved, read)));
     return node;
   };
   const { games } = row.movement;
+  const most = Math.max(...from.flatMap((moved) => STEPS_TAKEN.map(([, , read]) => (moved.rounds ? read(moved) / moved.rounds : 0)))) || 1;
+  const named = (name, read) => {
+    const node = el('td', 'rk-ps-move', name);
+    const [now, usual] = from.map((moved) => (moved.rounds ? read(moved) / moved.rounds / most : undefined));
+    node.append(meter(now ?? 0, usual));
+    return node;
+  };
   return block(
-    'Compared',
+    'Per round',
     games === row.games.counted ? '' : `${fmt(games)} of ${many(row.games.counted, 'game')}`,
     table(
       'movement',
       ['Movement', ...columns(shown, 'Per round', (each) => each.movement.rounds, 'round'), ...(others ? ['Difference'] : [])],
       STEPS_TAKEN.map(([name, , read]) => [
-        name,
+        named(name, read),
         ...from.map((moved) => cell(moved, read)),
         ...(others
-          ? [from.every((moved) => moved.rounds) ? signed(pace(from[0], read) - pace(from[1], read), 2) : '–']
+          ? [from.every((moved) => moved.rounds) ? signed(pace(from[0], read) - pace(from[1], read), 1) : '–']
           : []),
       ]),
     ),
@@ -930,13 +845,11 @@ function opponentBlock(all, choose) {
   const opponents = all.opponents.filter((other) => other.movement).sort((a, b) => b.games.counted - a.games.counted);
   if (opponents.length < 2) return null;
   const holder = el('div');
-  const known = opponents.filter(({ movement: moved }) => moved.games >= FEW_GAMES);
   const paces = [
     ['Sidesteps', (moved) => moved.sidesteps.left + moved.sidesteps.right],
     ['Backdashes', (moved) => moved.backdashes],
     ['Wave dashes', (moved) => moved.waveDashes],
   ].filter(([, read]) => read(all.movement));
-  const most = paces.map(([, read]) => Math.max(...known.map(({ movement: moved }) => read(moved) / moved.rounds)));
   function draw(open) {
     holder.replaceChildren(
       table(
@@ -957,8 +870,6 @@ function opponentBlock(all, choose) {
             (value, at) => {
               const cell = el('td', at ? 'rk-r' : '');
               if (few) cell.classList.add('is-few');
-              // The deeper the cell, the more of that movement against this character.
-              else if (at > 2 && most[at - 3]) cell.style.setProperty('--much', (value / most[at - 3]).toFixed(2));
               cell.append(value);
               return cell;
             },
@@ -996,8 +907,7 @@ export const VIEWS = [
       return [
         moves.picture,
         pair([moves.list], [punishedBlock(shown)]),
-        ...(each ? [each.block] : []),
-        ...(after ? [after.chart, after.results] : []),
+        ...(after ? [pair([each?.block ?? after.chart], [each && after.chart])] : []),
         pair([throwBlock(shown)], [executionBlock(shown)]),
       ];
     },
@@ -1007,12 +917,13 @@ export const VIEWS = [
     'Defense',
     (shown, state, { changed }) => {
       const after = followBlocks('afterBlocking', shown, state, (key) => {
-        advantage.picture.mark(key);
+        for (const list of lists) list?.picture.mark(key);
         changed();
       });
-      const advantage = after && columnBlock(shown, state, (key) => after.follow(key));
+      const follow = (key) => after.follow(key);
+      const lists = after ? [blockedList(shown, state, follow), rangeBlock(shown, state, follow)] : [];
       return [
-        ...(after ? [advantage.block, after.habits ? pair([after.habits], [after.chart]) : after.chart, after.results] : []),
+        ...(after ? [pair([lists[0]?.block], [after.chart]), lists[1].block] : []),
         ...(shown.book.length
           ? [pair([bookBlock(shown)], [punishBlock(shown), breakBlock(shown)])]
           : [pair([breakBlock(shown)], [punishBlock(shown)])]),
@@ -1027,7 +938,7 @@ export const VIEWS = [
       if (!row.movement) return [empty('No movement counted.')];
       return [
         pair(
-          [compassBlock(shown), ...(others ? [movementBlock(shown)] : [])],
+          [movementBlock(shown)],
           [dashBlock(row.movement)],
         ),
         ...(others ? [] : [opponentBlock(all, choose)].filter(Boolean)),

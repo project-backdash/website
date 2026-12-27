@@ -83,7 +83,7 @@ const route = parsePlayerRoute(location.pathname);
 const playerRoute = document.querySelector('[data-player-route]');
 const root = document.querySelector('[data-ranked-view]');
 if (route && playerRoute)
-  import('/assets/js/ranked-player.mjs?v=30ab6a0a5b').then(({ playerPage }) =>
+  import('/assets/js/ranked-player.mjs?v=90143464b8').then(({ playerPage }) =>
     playerPage(document.querySelector('main'), route, playerRoute.dataset.playerRoute),
   );
 else if (playerRoute) document.documentElement.classList.remove('is-player');

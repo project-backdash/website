@@ -187,15 +187,15 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(current.isConnected && current.innerText.includes('Nina Williams'), 'Stale sets replaced the selected character');
 
   find('a[href$="/playstyle"]').click();
-  await ready('.ps-read');
+  await ready('.ps-figures');
   const tab = (name) => [...main.querySelectorAll('.style-tabs button')].find((b) => b.innerText === name);
   assert(main.innerText.includes('Strengths') && !main.innerText.includes('Weaknesses'), 'What to practise is for the player');
   const claim = [...main.querySelectorAll('.rk-btn')].find((b) => b.innerText === 'This is me');
   claim.click();
-  await ready('.ps-read');
+  await ready('.ps-figures');
   assert(main.innerText.includes('Weaknesses'), 'The player sees what to practise');
   claim.click();
-  await ready('.ps-read');
+  await ready('.ps-figures');
   tab('Offense').click();
   await ready('.rk-ps-moves');
   find('.rk-ps-moves + .rk-ps-more').click();
@@ -236,6 +236,7 @@ async function checks(playerPage, parsePlayerRoute) {
   await ready('.ps-move');
   await choose('Blocked', '~f+1~');
   assert(find('.ps-move.is-on'), 'Its move is marked on the frame line');
+  assert(find('.ps-choices button[aria-pressed=true]').dataset.key === '~f+1~', 'And in the list');
   await choose('Opponent', 'bryan_fury');
   assert(find('.style-answer').innerText.includes('Bryan Fury'), 'Opponent scope');
   await choose('Blocked', '-1');
@@ -249,7 +250,7 @@ async function checks(playerPage, parsePlayerRoute) {
     if (name === 'breaks') {
       const heads = find('.rk-ps-breaks thead').innerText;
       for (const result of ['Broke', 'Too late', 'Wrong button', 'No press']) assert(heads.includes(result), 'Throw breaks: ' + result);
-      const column = find('.ps-plot button:last-child');
+      const column = find('.ps-choices button[data-key="10"]');
       column.click();
       assert(column.getAttribute('aria-pressed') === 'true' && find('.ps-from').innerText.includes('+10'), 'A frame range opens');
     }
@@ -261,7 +262,7 @@ async function checks(playerPage, parsePlayerRoute) {
   await ready('.rk-ps-movement');
   assert(find('.style-answer').innerText.includes('Devil Jin vs Bryan Fury'), 'The address brings the choice back');
   open('/playstyle?character=nobody&opponent=x&view=y&blocked=3');
-  await ready('.ps-read');
+  await ready('.ps-figures');
   tab('Offense').click();
   // Two quick changes: the last one stands.
   const picker = find('select[aria-label="Character"]');

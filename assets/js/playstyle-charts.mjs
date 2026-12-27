@@ -1,8 +1,9 @@
 // <!-- check-allow: ranked -->
-// The Playstyle tab's pictures: the moves placed on the frames they leave when blocked, what follows a blocked move as
-// a flowchart, the choices at each frame range, throw breaks as bars and movement as directions. Every number in them is
+// The Playstyle tab's pictures: the moves placed on the frames they leave when blocked, what follows a block, throw
+// breaks as bars and movement as directions. Every number in them is
 // also written beside them or in a list, and every value is set as text, never as markup.
 import { el, fmt } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=c62a95f53f';
 
 function svg(tag, attributes = {}, ...content) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -144,14 +145,10 @@ export function frameLine(moves, selected, choose) {
   return holder;
 }
 
-// ---- A flowchart: one blocked move and what follows it ----
+// ---- What follows a block ----
 
-// `rows`: { label, kind, uses, share, other, note }. The ribbons are as thick as the choices are common.
-export function flowchart(start, rows, heads) {
-  const holder = el('div', 'ps-flow');
-  const node = el('div', 'ps-from');
-  node.append(...start);
-  const ribbons = el('div', 'ps-ribbons');
+// `rows`: { label, kind, uses, share, other, note }, most frequent first, each with a bar as long as it is common.
+export function followed(rows, heads) {
   const table = el('table', 'ps-to');
   const head = el('tr');
   for (const [at, title] of heads.entries()) {
@@ -159,117 +156,60 @@ export function flowchart(start, rows, heads) {
     cell.scope = 'col';
     head.append(cell);
   }
-  const body = el('tbody');
-  for (const row of rows) {
-    const line = el('tr');
-    const name = el('td');
-    name.append(el('i', `ps-key is-${row.kind}`), row.label);
-    if (row.note) name.append(el('small', '', row.note));
-    line.append(name, el('td', 'rk-r ps-share', row.share));
-    line.append(el('td', 'rk-r', row.other ?? fmt(row.uses)));
-    body.append(line);
-  }
   const thead = el('thead');
   thead.append(head);
-  table.append(thead, body);
-  holder.append(node, ribbons, table);
+  const body = el('tbody');
   const all = rows.reduce((sum, row) => sum + row.uses, 0);
-  let drawn = '';
-  function draw() {
-    const width = Math.round(ribbons.clientWidth);
-    // A name or a note on two lines makes its row taller, so each row is asked where it is.
-    const first = body.rows[0]?.offsetTop ?? 0;
-    const places = [...body.rows].map((line) => [line.offsetTop - first, line.offsetHeight]);
-    if (!width || drawn === [width, places].join()) return;
-    drawn = [width, places].join();
-    const height = places.reduce((sum, [, tall]) => sum + tall, 0);
-    // The start is as tall as all choices together; each ends at the middle of its own row.
-    const full = Math.min(height, 270);
-    node.style.height = `${full}px`;
-    const drawing = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
-    let from = 0;
-    for (const [at, row] of rows.entries()) {
-      const thick = all ? (row.uses / all) * full : 0;
-      const [top, tall] = places[at];
-      const end = Math.min(Math.max(thick, 1.5), tall - 8);
-      const to = top + tall / 2 - end / 2;
-      const bend = width * 0.55;
-      const shape = `M0 ${from}C${bend} ${from} ${width - bend} ${to} ${width} ${to}V${to + end}C${width - bend} ${to + end} ${bend} ${from + thick} 0 ${from + thick}Z`;
-      drawing.append(svg('path', { class: `ps-ribbon is-${row.kind}`, d: shape }));
-      from += thick;
-    }
-    ribbons.replaceChildren(drawing);
+  for (const row of rows) {
+    const line = el('tr', `is-${row.kind}`);
+    const name = el('td');
+    name.append(row.kind === 'attack' || row.kind === 'throw' ? notation(row.label) : row.label);
+    if (row.note) name.append(el('small', '', row.note));
+    name.append(meter(row.uses / all));
+    line.append(name, el('td', 'rk-r ps-share', row.share), el('td', 'rk-r', row.other ?? fmt(row.uses)));
+    body.append(line);
   }
-  const watch = new ResizeObserver(draw);
-  watch.observe(ribbons);
-  watch.observe(body);
-  return holder;
+  table.append(thead, body);
+  return table;
 }
 
-// ---- The choices after a block, as columns ----
-
-// `ranges`: { key, title, name, chances, parts: [{ kind, name, uses }] }, one column each. The bar under each says how
-// often it came up, and one that came up less than `few` times is faded. A column with `under`, a second line for its
-// title, can have `hang`: { part, of }, drawn down from the title on the same scale and faded the same way; `hanging`
-// says what that is. A narrow page leaves out the `rare` ones. `selected` is a key or a list of them.
-export function frameColumns(ranges, kinds, selected, choose, few, hanging = '') {
-  const most = Math.max(...ranges.map((range) => range.chances));
-  const holder = el('div', 'ps-columns');
+// One line for each thing that was blocked: what it was, what came next as one bar, and `last`, a number of its own.
+// `rows`: { key, title, under, name, chances, parts: [{ kind, name, uses }], last }. Fewer than `few` times is faded.
+export function choiceList(rows, kinds, selected, choose, few, heads) {
+  const holder = el('div', 'ps-choices');
   const legend = el('div', 'ps-legend');
   for (const [kind, name] of kinds) {
     const item = el('span');
     item.append(el('i', `ps-key is-${kind}`), name);
     legend.append(item);
   }
-  if (hanging) {
-    const item = el('span');
-    item.append(el('i', 'ps-key is-hanging'), hanging);
-    legend.append(item);
-  }
-  const plot = el('div', 'ps-plot');
+  const top = el('div', 'ps-choices-top');
+  top.append(...heads.map((title) => el('span', '', title)));
+  const list = el('div');
   const hover = tip(holder);
-  const mark = (keys) => {
-    const on = [keys].flat().map(String);
-    for (const button of plot.children) button.setAttribute('aria-pressed', String(on.includes(button.dataset.key)));
-  };
-  for (const range of ranges) {
-    const button = el('button', [range.chances < few && 'is-few', range.rare && 'is-rare'].filter(Boolean).join(' '));
+  for (const row of rows) {
+    const button = el('button', row.chances < few ? 'is-few' : '');
     button.type = 'button';
-    button.dataset.key = range.key;
-    const said = range.parts.filter((part) => part.uses).map((part) => `${part.name} ${percent(part.uses, range.chances)}`);
-    if (range.hang) said.push(`${hanging} ${percent(range.hang.part, range.hang.of)}`);
-    button.setAttribute('aria-label', `${range.name}, ${fmt(range.chances)} times: ${said.join(', ')}`);
-    const stack = el('span', 'ps-stack');
-    for (const part of range.parts) {
-      if (!part.uses) continue;
-      const share = part.uses / range.chances;
-      const piece = el('span', `is-${part.kind}`);
-      piece.style.flexGrow = part.uses;
-      if (share >= 0.1 && range.chances >= 10) piece.append(percent(part.uses, range.chances));
-      stack.append(piece);
-    }
-    button.append(stack, el('b', '', range.title));
-    if (range.under) button.append(el('span', 'ps-under', range.under));
-    else button.append(meter(range.chances / most));
-    button.append(el('small', '', `${fmt(range.chances)}×`));
-    if (range.hang) {
-      const bar = el('span', range.hang.of < few ? 'ps-hang is-few' : 'ps-hang');
-      bar.style.setProperty('--share', (range.hang.part / range.hang.of).toFixed(3));
-      button.append(bar, el('span', 'ps-hung', percent(range.hang.part, range.hang.of)));
-    }
+    button.dataset.key = row.key;
+    const said = row.parts.filter((part) => part.uses).map((part) => `${part.name} ${percent(part.uses, row.chances)}`);
+    button.setAttribute('aria-label', `${row.name}, ${fmt(row.chances)} times: ${said.join(', ')}`);
+    const title = el('span', 'ps-choice');
+    title.append(row.drawn ? notation(row.title) : el('b', '', row.title));
+    if (row.under) title.append(el('small', '', row.under));
+    button.append(title, parts(row.parts, row.chances, 0.14), el('span', 'ps-last', row.last));
     button.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'mouse') hover.show(event, range.name, ...said);
+      if (event.pointerType === 'mouse') hover.show(event, row.name, ...said);
     });
     button.addEventListener('pointerleave', hover.hide);
-    button.addEventListener('click', () => {
-      mark(range.key);
-      choose(range.key);
-    });
-    plot.append(button);
+    button.addEventListener('click', () => choose(row.key));
+    list.append(button);
   }
-  mark(selected);
-  holder.prepend(legend, plot);
-  holder.mark = mark;
+  holder.mark = (keys) => {
+    const on = [keys].flat().map(String);
+    for (const button of list.children) button.setAttribute('aria-pressed', String(on.includes(button.dataset.key)));
+  };
+  holder.mark(selected);
+  holder.prepend(legend, top, list);
   return holder;
 }
 
@@ -312,48 +252,4 @@ export function sideBar(right) {
   left.style.width = `${(100 * (1 - right)).toFixed(1)}%`;
   line.append(left, el('u'));
   return line;
-}
-
-// The player in the middle, the opponent ahead. `ways`: { side, name, value, other }; each side has one or two.
-export function compass(ways) {
-  const holder = el('div', 'ps-compass');
-  const most = Math.max(...ways.flatMap((way) => [way.value, way.other ?? 0])) || 1;
-  sized(holder, (width) => {
-    const height = Math.min(520, Math.max(340, width));
-    const [mx, my] = [width / 2, height / 2];
-    const start = 26;
-    // Room for the words at each end.
-    const reach = { left: mx - start - 14, right: mx - start - 14, up: my - start - 40, down: my - start - 40 };
-    const length = Math.min(...Object.values(reach));
-    const drawing = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
-    for (const part of [1 / 3, 2 / 3, 1]) drawing.append(svg('circle', { class: 'ps-ring', cx: mx, cy: my, r: start + length * part }));
-    for (const side of ['up', 'down', 'left', 'right']) {
-      const own = ways.filter((way) => way.side === side);
-      for (const [at, way] of own.entries()) {
-        const off = own.length > 1 ? (at ? 34 : -34) : 0;
-        const far = start + length * (way.value / most);
-        const flat = side === 'left' || side === 'right';
-        const sign = side === 'left' || side === 'up' ? -1 : 1;
-        const point = (along, across) => (flat ? `${mx + sign * along} ${my + off + across}` : `${mx + across} ${my + sign * along}`);
-        const head = Math.min(18, (far - start) * 0.7);
-        const [half, tip] = [Math.min(10, 2 + head / 2), Math.min(19, 4 + head)];
-        drawing.append(svg('path', {
-          class: `ps-way is-${way.kind}`,
-          d: `M${point(start, -half)}L${point(far - head, -half)}L${point(far - head, -tip)}L${point(far, 0)}L${point(far - head, tip)}L${point(far - head, half)}L${point(start, half)}Z`,
-        }));
-        if (way.other !== undefined) {
-          const mark = start + length * (way.other / most);
-          drawing.append(svg('path', { class: 'ps-other', d: `M${point(mark, -17)}L${point(mark, 17)}` }));
-        }
-        const words = svg('text', flat
-          ? { class: 'ps-word', x: side === 'left' ? 0 : width, y: my + off + (at ? 38 : -26), 'text-anchor': side === 'left' ? 'start' : 'end' }
-          : { class: 'ps-word', x: mx, y: side === 'up' ? 20 : height - 10, 'text-anchor': 'middle' });
-        words.append(svg('tspan', { class: 'ps-figure' }, way.value.toFixed(1)), ` ${way.name}`);
-        drawing.append(words);
-      }
-    }
-    drawing.append(svg('circle', { class: 'ps-self', cx: mx, cy: my, r: 12 }));
-    holder.replaceChildren(drawing);
-  });
-  return holder;
 }
