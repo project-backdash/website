@@ -1,13 +1,13 @@
 // <!-- check-allow: ranked -->
 // The Playstyle tab of a player's page: a character and the opponents' characters to narrow it to, and what was
 // counted as Offense, Defense and Movement. Every value is set as text, never as markup.
-import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
-import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { mostlyAgainst, punishBook } from '/assets/js/playstyle-read.mjs?v=20ad126e11';
-import { SUMMARY } from '/assets/js/ranked-playstyle-summary.mjs?v=59c2db05f7';
-import { FEW_GAMES, FILTERS, VIEWS as COUNTS, many } from '/assets/js/ranked-playstyle-views.mjs?v=794eb5f116';
+import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { select } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { without } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
+import { mostlyAgainst, punishBook } from '/assets/js/playstyle-read.mjs?v=8c4dc06a2f';
+import { SUMMARY } from '/assets/js/ranked-playstyle-summary.mjs?v=fb6b310a7d';
+import { FEW_GAMES, FILTERS, VIEWS as COUNTS, many } from '/assets/js/ranked-playstyle-views.mjs?v=3b5372cadc';
 
 // The read first, then the counts behind it.
 const VIEWS = [SUMMARY, ...COUNTS];

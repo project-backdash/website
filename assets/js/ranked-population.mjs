@@ -1,9 +1,9 @@
 // <!-- check-allow: ranked -->
-import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { REGIONS } from '/assets/js/ranked-filters.mjs?v=18a2386a5b';
-import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=3a06c69d08';
-import { plate, tiered } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { REGIONS } from '/assets/js/ranked-filters.mjs?v=bfe18dce39';
+import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=43685097eb';
+import { plate, tiered } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 
 export function populationView(app) {
   let character = app.params.get('character') || '',
@@ -45,7 +45,7 @@ export function populationView(app) {
           'Current rank distribution',
           ['Rank', 'Count', 'Share'],
           data.rows.map((row) => [row.rank ?? 'Unranked', number(row.players), percent(row.share)]),
-          { numeric: [1, 2] },
+          { numeric: [1, 2], given: [0] },
         ),
       );
       app.content.append(allRanks);
@@ -60,7 +60,7 @@ export function populationView(app) {
             row.rank ?? 'Unranked',
             ...['min', 'p10', 'p25', 'p50', 'p75', 'p90', 'max'].map((key) => number(row.mmr[key])),
           ]),
-          { numeric: [1, 2, 3, 4, 5, 6, 7], wide: true },
+          { numeric: [1, 2, 3, 4, 5, 6, 7], wide: true, given: [0] },
         ),
       );
       app.content.append(ranges);

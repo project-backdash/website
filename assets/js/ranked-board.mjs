@@ -3,7 +3,7 @@
 // The Ranked landing (/ranked/): the season line and the player search, one quiet line for right now, the board
 // of every placed player, where everyone is by badge, and the latest sets. Also the full list of latest sets
 // (/ranked/sets/). Parts the stats service does not send yet stay hidden until it does.
-import { CHARACTERS, characterName, playerPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
+import { CHARACTERS, characterName, playerPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import {
   el,
   REGIONS,
@@ -29,10 +29,10 @@ import {
   isRankId,
   bar,
   tiered,
-} from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+} from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { nameInto } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { artOn } from '/assets/js/ranked-art.mjs?v=f770214337';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { artOn } from '/assets/js/ranked-art.mjs?v=0a29936e51';
 
 const root = document.querySelector('[data-board]');
 const base = root.dataset.rankedApi;

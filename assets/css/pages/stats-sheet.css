@@ -732,9 +732,14 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rate-list { width: 100%; border-collapse: collapse; font-size: 17px; }
 .rate-list :is(td,th) { text-align: right; padding: 10px 6px; border-bottom: 1px solid var(--hairline); line-height: 1.35; }
 .rate-list thead th { font-size: 15px; font-weight: 600; color: var(--text-2); }
-.rate-list th[aria-sort] { color: var(--gold); }
-.rate-list th[aria-sort=descending]::after { content: " ↓"; }
-.rate-list th[aria-sort=ascending]::after { content: " ↑"; }
+.sort-head { padding: 0; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; cursor: pointer; }
+.sort-head:hover, [aria-sort] > .sort-head, .rk-mtab th[aria-sort] > .sort-head { color: var(--gold); }
+[aria-sort=descending] > .sort-head::after { content: " ↓"; }
+[aria-sort=ascending] > .sort-head::after { content: " ↑"; }
+/* Playstyle headings can have two lines and little room: the arrow stands beside them, outside their width. */
+.rk-ps-table .sort-head { position: relative; }
+.rk-ps-table .rk-r > .sort-head::after { position: absolute; right: 100%; top: 50%; translate: 0 -50%; font-size: 12px; }
+.rate-track[hidden] { display: none; }
 .rate-list th:first-child { padding-left: 0; text-align: left; }
 .rate-list tr > :last-child { padding-right: 0; }
 .rate-list tbody th { position: relative; width: 60%; font-weight: 600; padding-right: 35%; }

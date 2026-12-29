@@ -1,7 +1,7 @@
 // <!-- check-allow: ranked -->
 // A move's command drawn the way players write it on paper: an arrow for each direction, filled while it is held, and a
 // disc for each button. The written command stays in the page for a screen reader and for copying.
-import { el } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { el } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 
 const TURN = { f: 0, 'd/f': 45, d: 90, 'd/b': 135, b: 180, 'u/b': 225, u: 270, 'u/f': 315 };
 const MOTIONS = ['qcf', 'qcb', 'hcf', 'hcb'];

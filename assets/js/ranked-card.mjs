@@ -7,8 +7,8 @@
 // backdash.gg itself, so the canvas can always be saved as a PNG, and a picture that did not load is left out: a
 // render leaves the portrait in its place, a portrait its empty frame, a plate nothing. A build without the game's art
 // draws the card as type instead (see plainCard()).
-import { CHARACTERS, characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { pictures, chipOf, tierOf, CHIP_INK } from '/assets/js/ranked-art.mjs?v=f770214337';
+import { CHARACTERS, characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { pictures, chipOf, tierOf, CHIP_INK } from '/assets/js/ranked-art.mjs?v=0a29936e51';
 import {
   fmt,
   signed,
@@ -23,7 +23,7 @@ import {
   shortDate,
   seasonLabel,
   setScore,
-} from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+} from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 
 export const FORMATS = [
   { id: 'post', name: 'Post', ratio: '4:5', width: 1080, height: 1350 },

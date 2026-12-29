@@ -3,10 +3,10 @@
 // games and players), then the top ten, the latest sets and the characters, all from the public stats service. A count
 // the service does not send reads "–", never 0. A part whose answer does not come keeps its place, says so and tries
 // again.
-import { characterName, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el, fmt, signed, ago, face } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { characterName, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { el, fmt, signed, ago, face } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=6596ad03d2';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=dbcc0fd056';
 
 const root = document.querySelector('[data-hub]');
 const base = root.dataset.rankedApi;

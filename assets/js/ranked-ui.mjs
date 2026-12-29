@@ -1,6 +1,7 @@
 // <!-- check-allow: ranked -->
-import { characterName, playerPath } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { characterBadge } from '/assets/js/ranked-avatar.mjs?v=578f67ce06';
+import { characterName, playerPath } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
+import { characterBadge } from '/assets/js/ranked-avatar.mjs?v=33902ac296';
 
 export const number = (value) =>
   value == null ? '—' : new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
@@ -49,7 +50,7 @@ export function note(text) {
   return el('p', 'ranked-note', text);
 }
 
-export function table(title, headings, rows, { numeric = [], wide = false } = {}) {
+export function table(title, headings, rows, { numeric = [], wide = false, given } = {}) {
   const wrap = el('div', 'table-wrap');
   wrap.tabIndex = 0;
   wrap.setAttribute('role', 'region');
@@ -77,6 +78,7 @@ export function table(title, headings, rows, { numeric = [], wide = false } = {}
     body.append(row);
   }
   node.append(body);
+  sortable(node, { given });
   wrap.append(node);
   return wrap;
 }

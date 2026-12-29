@@ -2,13 +2,13 @@
 // The Playstyle tab's first view, and the strip of it on the Overview: the moves used most, a few figures for each part
 // of the game, weaknesses and strengths, and the same figures against each opponent. Every value is set as text, never
 // as markup.
-import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
-import { meter, percent } from '/assets/js/playstyle-charts.mjs?v=f9eb08344f';
-import { notation } from '/assets/js/playstyle-notation.mjs?v=c62a95f53f';
-import { without } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { clearlyApart, figures, lead, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=20ad126e11';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=794eb5f116';
+import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { meter, percent } from '/assets/js/playstyle-charts.mjs?v=f7b4bda95f';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=1aab424e27';
+import { without } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
+import { clearlyApart, figures, lead, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=8c4dc06a2f';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=3b5372cadc';
 
 const TABS = [['offense', 'Offense'], ['defense', 'Defense'], ['movement', 'Movement']];
 const TOP_OPPONENTS = 10;
@@ -122,6 +122,7 @@ function opponentsBlock({ all, record }, choose) {
   };
   let ranked = new Map();
   let opened = false;
+  const orders = {};
   const holder = el('div');
   const box = block('By opponent', '', holder);
   const cell = (key, text, className = '') => el('td', `rk-r is-${key} ${className}`.trim(), text);
@@ -142,10 +143,11 @@ function opponentsBlock({ all, record }, choose) {
       head.append(el('small', '', under));
       return head;
     });
-    const rows = every.slice(0, open ? undefined : TOP_OPPONENTS).map(({ character, games, won, played }) => {
+    const rows = every.map(({ character, games, won, played }) => {
       const result = cell('ranked', played ? score(won.wins, won.losses) : '–', played ? '' : 'is-none');
       const rival = won && mostlyAgainst(won);
       if (rival) result.title = rival;
+      result.dataset.sort = played ? won.wins / played : '';
       const counted = games >= FEW_GAMES ? cellsOf(character) : columns.map(() => null);
       return [
         games ? button('', characterName(character), () => choose(character)) : characterName(character),
@@ -160,7 +162,11 @@ function opponentsBlock({ all, record }, choose) {
       ...(ranked.size ? [cell('ranked', score(...['wins', 'losses'].map((key) => [...ranked.values()].reduce((sum, won) => sum + won[key], 0))))] : []),
       ...columns.map(([key]) => cell(key, said(everyone.get(key)))),
     ];
-    const made = table('versus', ['Opponent', 'Games', ...(ranked.size ? ['Ranked'] : []), ...heads], [usual, ...rows]);
+    const made = table('versus', ['Opponent', 'Games', ...(ranked.size ? ['Ranked'] : []), ...heads], [usual, ...rows], {
+      order: (orders[ranked.size ? 'ranked' : 'all'] ??= {}),
+      top: open ? undefined : TOP_OPPONENTS,
+      pinned: 1,
+    });
     // The headings leave a narrow page with their columns.
     const names = ['games', ...(ranked.size ? ['ranked'] : []), ...columns.map(([key]) => key)];
     for (const [at, name] of names.entries()) made.tHead.rows[0].cells[at + 1].classList.add(`is-${name}`);

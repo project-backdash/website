@@ -2,13 +2,14 @@
 // The Playstyle tab's three views, Offense, Defense and Movement, for one character: the moves used, what follows a
 // blocked one, throws, punishes and movement, against everyone or against one opponent's character beside the others.
 // Every value is set as text, never as markup.
-import { characterName } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { select } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
-import { ACTIONS, BREAKS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { choiceList, followed, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=f9eb08344f';
-import { notation } from '/assets/js/playstyle-notation.mjs?v=c62a95f53f';
-import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf } from '/assets/js/playstyle-read.mjs?v=20ad126e11';
+import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { select } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
+import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { ACTIONS, BREAKS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
+import { choiceList, followed, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=f7b4bda95f';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=1aab424e27';
+import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf } from '/assets/js/playstyle-read.mjs?v=8c4dc06a2f';
 
 export const FILTERS = [
   ['neutral', 'Neutral'],
@@ -48,6 +49,7 @@ const short = (item) => (CALLED.includes(item.name) ? item.name : item.command);
 // A share in one cell and how often that was in the next; "2 of 9" where a percentage would say more than there is.
 function share(part, of, digits = 0, few = FEW) {
   const cell = el('td', 'rk-r ps-share');
+  cell.dataset.sort = of ? part / of : '';
   if (!of) cell.append('–');
   else if (of < HANDFUL) cell.append(`${fmt(part)} of ${fmt(of)}`);
   else cell.append(percent(part, of, digits));
@@ -86,7 +88,8 @@ function columns({ row, others }, title, count, unit, few = FEW, units = `${unit
 }
 const sources = ({ row, others }) => (others ? [row, others] : [row]);
 
-export function table(name, heads, rows) {
+// `sort` holds the options of `sortable`; without it the rows keep their order.
+export function table(name, heads, rows, sort) {
   const node = el('table', `rk-mtab rk-ps-table rk-ps-${name}`);
   const line = el('tr');
   for (const [index, title] of heads.entries()) {
@@ -111,7 +114,7 @@ export function table(name, heads, rows) {
     body.append(line);
   }
   node.append(head, body);
-  return node;
+  return sort ? sortable(node, sort) : node;
 }
 export function block(title, note, ...content) {
   const box = el('section');
@@ -167,6 +170,7 @@ function moveBlocks(shown, state, { changed, follow, following }) {
   const { all } = shown;
   const picture = el('div', 'ps-moves-line');
   const holder = el('div');
+  const orders = {};
   const filters = FILTERS.filter(([id]) => id !== 'unknown' || all.moves.some((move) => move.unknown));
   if (!filters.some(([id]) => id === state.filter)) state.filter = 'neutral';
   const situation = picker('Situation', filters, state.filter, (key) => {
@@ -226,7 +230,7 @@ function moveBlocks(shown, state, { changed, follow, following }) {
     const most = Math.max(...rows.flatMap(({ uses: used }) => used.map((n, at) => (of[at] ? n / of[at] : 0))));
     // A move is as fast against one opponent as against another, so the comparison has the room instead.
     const timed = !from[1] && rows.some(({ item }) => item.startup !== null);
-    const lines = rows.slice(0, open ? undefined : TOP_MOVES).map(({ item, uses: used }) => {
+    const lines = rows.map(({ item, uses: used }) => {
       const cell = moveCell(item);
       cell.append(meter(used[0] / (of[0] || 1) / most, from[1] && used[1] / (of[1] || 1) / most));
       const onBlock = el('td', 'rk-r', item.onBlock === null ? '–' : signed(item.onBlock));
@@ -239,7 +243,10 @@ function moveBlocks(shown, state, { changed, follow, following }) {
     const heads = columns(shown, 'Share', (each) => total(each.moves, key), 'move', FEW_MOVES);
     holder.replaceChildren(
       rows.length
-        ? table('moves', ['Move', ...(timed ? ['Speed'] : []), ...(frames ? ['On block'] : []), ...heads], lines)
+        ? table('moves', ['Move', ...(timed ? ['Speed'] : []), ...(frames ? ['On block'] : []), ...heads], lines, {
+            order: (orders[key] ??= {}),
+            top: open ? undefined : TOP_MOVES,
+          })
         : empty('No moves'),
     );
     moreButton(holder, rows.length, TOP_MOVES, open, draw);
@@ -280,6 +287,7 @@ export function punishedBlock(shown) {
           others ? rate(other.hit, other.blocked) : move.uses === null ? '–' : share(move.hit, move.uses),
         ];
       }),
+      {},
     ),
   );
 }
@@ -334,6 +342,7 @@ function throwBlock(shown) {
         ...uses.map((of, at) => share(used[at], of)),
         ...(others ? [] : [`${fmt(item.broken)} of ${fmt(item.uses)}`]),
       ]),
+      {},
     ),
   );
 }
@@ -438,6 +447,7 @@ function followBlocks(kind, shown, state, chosen) {
   state.usual[kind] = usual[0];
   if (!own) state[kind] = state.usual[kind];
   const holder = el('div');
+  const orders = {};
   const options = [...found].filter(([key, { group, now }]) => group === 'Frames' || now.chances >= 5 || key === state[kind]);
   const field = picker(
     'Blocked',
@@ -510,7 +520,7 @@ function followBlocks(kind, shown, state, chosen) {
       return head;
     });
     holder.replaceChildren(
-      table('beside', ['Action', ...heads], keys.slice(0, open ? undefined : TOP_CHOICES).map((key) => {
+      table('beside', ['Action', ...heads], keys.map((key) => {
         const choice = maps[0].get(key) ?? maps[1].get(key);
         const cell = el('td', `rk-ps-move is-${choice.kind}`);
         cell.append(key.startsWith('attack ') ? notation(choice.label) : choice.label);
@@ -521,7 +531,7 @@ function followBlocks(kind, shown, state, chosen) {
           if (note) said.append(el('small', '', note));
           return said;
         })];
-      })),
+      }), { order: (orders[`${state[kind]} ${state.beside}`] ??= {}), top: open ? undefined : TOP_CHOICES }),
     );
     moreButton(holder, keys.length, TOP_CHOICES, open, sideBySide);
   }
@@ -566,6 +576,7 @@ function followBlocks(kind, shown, state, chosen) {
           ...(compared && { other: rest?.chances ? said(before.get(choice.key) ?? 0, rest.chances) : '–' }),
         })),
         ['Action', 'Share', compared ? 'vs others' : 'Times'],
+        { order: (orders[state[kind]] ??= {}), last: rows === every ? 0 : 1 },
       ),
     );
     moreButton(holder, every.length, TOP_CHOICES + 1, open, draw);
@@ -721,6 +732,7 @@ function punishBlock(shown) {
         if (most) used.append(notation(most.command), ' ', el('small', '', `×${fmt(most.uses)}`));
         return [cell, ...of.map(([part, whole]) => rate(part, whole)), ...(others ? [] : [used])];
       }),
+      { given: [0] },
     ),
   );
 }
@@ -743,12 +755,13 @@ export function bookBlock({ all, row, book }) {
     legend.append(item);
   }
   const holder = el('div');
+  const order = {};
   function draw(open) {
     holder.replaceChildren(
       table(
         'book',
         ['Move', 'On block', told ? 'Launched' : 'Punished', 'Mostly'],
-        book.slice(0, open ? undefined : TOP_BOOK).map((move) => {
+        book.map((move) => {
           const cell = el('td', 'rk-ps-move');
           cell.append(notation(short(move)));
           const under = [row === all && characterName(move.character), move.name !== short(move) && move.name].filter(Boolean);
@@ -758,6 +771,7 @@ export function bookBlock({ all, row, book }) {
           if (move.usual) usual.append(notation(move.usual.command), ' ', el('small', '', `×${fmt(move.usual.results.punish)}`));
           return [cell, signed(move.frames), rate(told ? move.launched : move.punished, move.blocked), usual];
         }),
+        { order, top: open ? undefined : TOP_BOOK },
       ),
     );
     moreButton(holder, book.length, TOP_BOOK, open, draw);
@@ -807,6 +821,7 @@ function movementBlock(shown) {
           ? [from.every((moved) => moved.rounds) ? signed(pace(from[0], read) - pace(from[1], read), 1) : '–']
           : []),
       ]),
+      {},
     ),
   );
 }
@@ -836,6 +851,7 @@ function dashBlock({ backdashChains, waveDashChains }) {
           return cell;
         }),
       ]),
+      { given: [0] },
     ),
   );
 }
@@ -845,6 +861,7 @@ function opponentBlock(all, choose) {
   const opponents = all.opponents.filter((other) => other.movement).sort((a, b) => b.games.counted - a.games.counted);
   if (opponents.length < 2) return null;
   const holder = el('div');
+  const order = {};
   const paces = [
     ['Sidesteps', (moved) => moved.sidesteps.left + moved.sidesteps.right],
     ['Backdashes', (moved) => moved.backdashes],
@@ -855,7 +872,7 @@ function opponentBlock(all, choose) {
       table(
         'opponents',
         ['Opponent', 'Rounds', 'Sidestep side', ...paces.map(([name]) => name)],
-        opponents.slice(0, open ? undefined : TOP_OPPONENTS).map(({ character, movement: moved }) => {
+        opponents.map(({ character, movement: moved }) => {
           const pick = el('button', '', characterName(character));
           pick.type = 'button';
           pick.addEventListener('click', () => choose(character));
@@ -875,6 +892,7 @@ function opponentBlock(all, choose) {
             },
           );
         }),
+        { order, top: open ? undefined : TOP_OPPONENTS },
       ),
     );
     moreButton(holder, opponents.length, TOP_OPPONENTS, open, draw);

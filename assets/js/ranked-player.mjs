@@ -11,7 +11,7 @@ import {
   profileEndpoint,
   parsePlayerRoute,
   fetchRanked,
-} from '/assets/js/ranked-data.mjs?v=23c01b05c7';
+} from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import {
   el,
   regionName,
@@ -49,12 +49,13 @@ import {
   searchForm,
   boardRow,
   tiered,
-} from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+} from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=cf2ec38cc8';
-import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=0f9a3d3fef';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=080edfcad5';
+import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=fb86f4ec38';
+import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=a3a56c7e8b';
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -341,7 +342,7 @@ function hero(ctx, claimed) {
     share.append(shareText);
     share.setAttribute('aria-haspopup', 'dialog');
     share.addEventListener('click', () =>
-      import('/assets/js/ranked-share.mjs?v=ff6768fef2').then(
+      import('/assets/js/ranked-share.mjs?v=804299b89d').then(
         ({ openShare }) => openShare(ctx, { ratingRows, matchupRows }, share),
         () => {
           shareText.textContent = 'Share failed';
@@ -481,7 +482,7 @@ function overview(ctx, view) {
   ctx.playstyleLoaded
     .then(async () => {
       if (!ctx.playstyle || ctx.playstyle instanceof Error) return null;
-      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=59c2db05f7');
+      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=fb6b310a7d');
       return playstyleStrip(ctx.playstyle, `${ctx.path}/playstyle`);
     })
     .catch(() => null)
@@ -1379,7 +1380,7 @@ function seasonMatchups(ctx, sets) {
     head.append(cell);
   }
   const body = table.createTBody();
-  for (const row of byMatchup(sets).slice(0, TOP_MATCHUPS)) {
+  for (const row of byMatchup(sets)) {
     const line = body.insertRow();
     const who = el('th', '', characterName(row.character));
     who.scope = 'row';
@@ -1392,9 +1393,11 @@ function seasonMatchups(ctx, sets) {
     else small.append(`${row.players} players · `, rival, ` ${fmt(times)} of ${fmt(row.sets)}`);
     who.append(small);
     const expected = row.expected === null ? '–' : row.expected.toFixed(1);
-    line.append(who, el('td', '', record(row.wins, row.losses)), el('td', '', expected));
+    const won = el('td', '', record(row.wins, row.losses));
+    won.dataset.sort = row.wins - row.losses;
+    line.append(who, won, el('td', '', expected));
   }
-  return table;
+  return sortable(table, { top: TOP_MATCHUPS });
 }
 
 function matchupsTab(ctx, view) {
@@ -1426,7 +1429,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=4f8abea9f9');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=187aaf388f');
     // The ranked games against each character, and the player most of them were against, from the season's sets.
     const record = async (character) => {
       const [rows, sets] = await Promise.all([matchupRows(ctx), season(ctx)]);

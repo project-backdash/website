@@ -2,8 +2,9 @@
 // The Playstyle tab's pictures: the moves placed on the frames they leave when blocked, what follows a block, throw
 // breaks as bars and movement as directions. Every number in them is
 // also written beside them or in a list, and every value is set as text, never as markup.
-import { el, fmt } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
-import { notation } from '/assets/js/playstyle-notation.mjs?v=c62a95f53f';
+import { el, fmt } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=1aab424e27';
 
 function svg(tag, attributes = {}, ...content) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -148,7 +149,7 @@ export function frameLine(moves, selected, choose) {
 // ---- What follows a block ----
 
 // `rows`: { label, kind, uses, share, other, note }, most frequent first, each with a bar as long as it is common.
-export function followed(rows, heads) {
+export function followed(rows, heads, sort) {
   const table = el('table', 'ps-to');
   const head = el('tr');
   for (const [at, title] of heads.entries()) {
@@ -170,7 +171,7 @@ export function followed(rows, heads) {
     body.append(line);
   }
   table.append(thead, body);
-  return table;
+  return sortable(table, sort);
 }
 
 // One line for each thing that was blocked: what it was, what came next as one bar, and `last`, a number of its own.

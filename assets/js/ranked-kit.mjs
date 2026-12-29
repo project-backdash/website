@@ -3,9 +3,9 @@
 // Parts shared by the Ranked landing, its latest sets, the player pages and the bar's search: numbers and times in
 // player terms, portraits (or chips) and plates, the rank table, the "This is me" choice, set rows and the player
 // search.
-import { CHARACTERS, characterName, playerPath, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=f770214337';
+import { CHARACTERS, characterName, playerPath, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { el } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=0a29936e51';
 
 export { el };
 

@@ -3,7 +3,7 @@
 // in for them. A build with the art off (build.mjs, ART) cuts the marked block, so its pages hold no address of any of
 // those pictures: a character is then its chip, a short code on the character's own colour, and a rank is its name in
 // its tier's colour. The chips and tiers are here in both builds.
-import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
+import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 // Where each picture is served, or null when the build has none.
 export const pictures = { portrait: null, render: null, plate: null };

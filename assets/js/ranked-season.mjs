@@ -1,6 +1,6 @@
 // <!-- check-allow: ranked -->
 // A player's ranked sets since the season began, and what the Overview counts from them.
-import { fetchRanked, profileEndpoint } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
+import { fetchRanked, profileEndpoint } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 // Ten pages of fifty: past that the page keeps the service's own record.
 const PAGES = 10;

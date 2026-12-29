@@ -1,16 +1,16 @@
 // <!-- check-allow: ranked -->
 // <!-- check-allow: profiles -->
-import { fetchRanked, RANK_BANDS, parsePlayerRoute, StatsError } from '/assets/js/ranked-data.mjs?v=23c01b05c7';
-import { el, dateLabel } from '/assets/js/ranked-ui.mjs?v=545347aa81';
-import { seasonLabel } from '/assets/js/ranked-kit.mjs?v=8e54eff214';
+import { fetchRanked, RANK_BANDS, parsePlayerRoute, StatsError } from '/assets/js/ranked-data.mjs?v=8db1fad070';
+import { el, dateLabel } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { seasonLabel } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
 
 // Each page loads only its own view: a player page (404.html) never waits for the Stats views, nor they for it.
 const VIEWS = {
-  players: () => import('/assets/js/ranked-views.mjs?v=249d896a67').then((m) => m.playersView),
-  matchups: () => import('/assets/js/ranked-views.mjs?v=249d896a67').then((m) => m.matchupsView),
-  characters: () => import('/assets/js/ranked-characters.mjs?v=f192153936').then((m) => m.charactersView),
-  ranks: () => import('/assets/js/ranked-population.mjs?v=5d37316f44').then((m) => m.populationView),
+  players: () => import('/assets/js/ranked-views.mjs?v=fa17d8aba4').then((m) => m.playersView),
+  matchups: () => import('/assets/js/ranked-views.mjs?v=fa17d8aba4').then((m) => m.matchupsView),
+  characters: () => import('/assets/js/ranked-characters.mjs?v=d8c03bcab5').then((m) => m.charactersView),
+  ranks: () => import('/assets/js/ranked-population.mjs?v=15f6137922').then((m) => m.populationView),
 };
 
 async function mount(root, view) {
@@ -83,7 +83,7 @@ const route = parsePlayerRoute(location.pathname);
 const playerRoute = document.querySelector('[data-player-route]');
 const root = document.querySelector('[data-ranked-view]');
 if (route && playerRoute)
-  import('/assets/js/ranked-player.mjs?v=d2b0861815').then(({ playerPage }) =>
+  import('/assets/js/ranked-player.mjs?v=fa4b1e351a').then(({ playerPage }) =>
     playerPage(document.querySelector('main'), route, playerRoute.dataset.playerRoute),
   );
 else if (playerRoute) document.documentElement.classList.remove('is-player');
