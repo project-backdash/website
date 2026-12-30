@@ -219,7 +219,7 @@ async function checks(playerPage, parsePlayerRoute) {
   assert(jab(rest).chances + jab(bryan).chances === jab(checked).chances, 'A blocked move against the others');
 
   assert(find('select[aria-label="Situation"]').value === 'neutral', 'Neutral first');
-  assert(rows[0].cells.length === 4 && /^i\d+$/.test(rows[0].cells[1].innerText) && /^[+−]?\d+$/.test(rows[0].cells[2].innerText), 'Speed and frames on block');
+  assert(rows[0].cells.length === 5 && /^(h|m|l|sm|!|t)(, (h|m|l|sm|!|t))*$/.test(rows[0].cells[1].innerText) && /^i\d+$/.test(rows[0].cells[2].innerText) && /^[+−]?\d+$/.test(rows[0].cells[3].innerText), 'Level, speed and frames on block');
   await choose('Situation', 'combo');
   const combos = style.moves.filter((m) => m.combo);
   const uses = combos.reduce((sum, move) => sum + move.combo, 0);

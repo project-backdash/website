@@ -52,7 +52,7 @@ import {
 } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=fb86f4ec38';
-import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
+import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=f580b7d624';
 import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
 import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=a3a56c7e8b';
@@ -482,7 +482,7 @@ function overview(ctx, view) {
   ctx.playstyleLoaded
     .then(async () => {
       if (!ctx.playstyle || ctx.playstyle instanceof Error) return null;
-      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=fb6b310a7d');
+      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=9bab3a86f7');
       return playstyleStrip(ctx.playstyle, `${ctx.path}/playstyle`);
     })
     .catch(() => null)
@@ -1429,7 +1429,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=187aaf388f');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=27c67be37e');
     // The ranked games against each character, and the player most of them were against, from the season's sets.
     const record = async (character) => {
       const [rows, sets] = await Promise.all([matchupRows(ctx), season(ctx)]);

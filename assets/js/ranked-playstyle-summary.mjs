@@ -6,9 +6,9 @@ import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { meter, percent } from '/assets/js/playstyle-charts.mjs?v=f7b4bda95f';
 import { notation } from '/assets/js/playstyle-notation.mjs?v=1aab424e27';
-import { without } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
-import { clearlyApart, figures, lead, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=8c4dc06a2f';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=3b5372cadc';
+import { without } from '/assets/js/playstyle-data.mjs?v=f580b7d624';
+import { clearlyApart, figures, lead, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=8664943cbf';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=1b3f878bce';
 
 const TABS = [['offense', 'Offense'], ['defense', 'Defense'], ['movement', 'Movement']];
 const TOP_OPPONENTS = 10;

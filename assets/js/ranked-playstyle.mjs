@@ -4,10 +4,10 @@
 import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import { el, fmt, empty, shortDate } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
 import { select } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
-import { without } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
-import { mostlyAgainst, punishBook } from '/assets/js/playstyle-read.mjs?v=8c4dc06a2f';
-import { SUMMARY } from '/assets/js/ranked-playstyle-summary.mjs?v=fb6b310a7d';
-import { FEW_GAMES, FILTERS, VIEWS as COUNTS, many } from '/assets/js/ranked-playstyle-views.mjs?v=3b5372cadc';
+import { without } from '/assets/js/playstyle-data.mjs?v=f580b7d624';
+import { mostlyAgainst, punishBook } from '/assets/js/playstyle-read.mjs?v=8664943cbf';
+import { SUMMARY } from '/assets/js/ranked-playstyle-summary.mjs?v=9bab3a86f7';
+import { FEW_GAMES, FILTERS, VIEWS as COUNTS, many } from '/assets/js/ranked-playstyle-views.mjs?v=1b3f878bce';
 
 // The read first, then the counts behind it.
 const VIEWS = [SUMMARY, ...COUNTS];

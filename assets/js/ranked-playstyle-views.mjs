@@ -6,10 +6,10 @@ import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import { select } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
 import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
-import { ACTIONS, BREAKS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=de1c1fbc93';
+import { ACTIONS, BREAKS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=f580b7d624';
 import { choiceList, followed, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=f7b4bda95f';
 import { notation } from '/assets/js/playstyle-notation.mjs?v=1aab424e27';
-import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf } from '/assets/js/playstyle-read.mjs?v=8c4dc06a2f';
+import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf } from '/assets/js/playstyle-read.mjs?v=8664943cbf';
 
 export const FILTERS = [
   ['neutral', 'Neutral'],
@@ -230,20 +230,22 @@ function moveBlocks(shown, state, { changed, follow, following }) {
     const most = Math.max(...rows.flatMap(({ uses: used }) => used.map((n, at) => (of[at] ? n / of[at] : 0))));
     // A move is as fast against one opponent as against another, so the comparison has the room instead.
     const timed = !from[1] && rows.some(({ item }) => item.startup !== null);
+    const leveled = !from[1] && rows.some(({ item }) => item.level !== null);
     const lines = rows.map(({ item, uses: used }) => {
       const cell = moveCell(item);
       cell.append(meter(used[0] / (of[0] || 1) / most, from[1] && used[1] / (of[1] || 1) / most));
       const onBlock = el('td', 'rk-r', item.onBlock === null ? '–' : signed(item.onBlock));
       if (item.onBlock !== null && item.onBlock <= -10) onBlock.classList.add('is-punishable');
       const speed = el('td', 'rk-r', item.startup === null ? '–' : `i${item.startup}`);
+      const level = el('td', 'rk-r rk-ps-level', item.level?.replaceAll(',', ', ') ?? '–');
       const shares = of.map((each, at) => share(used[at], each, 1, FEW_MOVES));
       if (!from[1]) shares[0].append(el('small', '', fmt(used[0])));
-      return [cell, ...(timed ? [speed] : []), ...(frames ? [onBlock] : []), ...shares];
+      return [cell, ...(leveled ? [level] : []), ...(timed ? [speed] : []), ...(frames ? [onBlock] : []), ...shares];
     });
     const heads = columns(shown, 'Share', (each) => total(each.moves, key), 'move', FEW_MOVES);
     holder.replaceChildren(
       rows.length
-        ? table('moves', ['Move', ...(timed ? ['Speed'] : []), ...(frames ? ['On block'] : []), ...heads], lines, {
+        ? table('moves', ['Move', ...(leveled ? ['Level'] : []), ...(timed ? ['Speed'] : []), ...(frames ? ['On block'] : []), ...heads], lines, {
             order: (orders[key] ??= {}),
             top: open ? undefined : TOP_MOVES,
           })

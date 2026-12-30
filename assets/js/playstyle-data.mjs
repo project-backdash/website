@@ -87,6 +87,7 @@ function games(value, what) {
   return total === null || counted <= total ? { counted, total, since } : bad(what);
 }
 const frames = (value, what) => (Number.isSafeInteger(value) && Math.abs(value) < 100 ? value : bad(what));
+const hits = (value, what) => (typeof value === 'string' && /^(h|m|l|sm|!|t)(,(h|m|l|sm|!|t)){0,15}$/.test(value) ? value : bad(what));
 const sum = (row, keys) => keys.reduce((total, key) => total + row[key], 0);
 // Counts written as a plain list, in the order of `keys`; null where the file has none.
 function listed(value, keys, what) {
@@ -108,6 +109,8 @@ function character(row, at) {
       onBlock: move.onBlock === undefined ? null : frames(move.onBlock, `${where}.onBlock`),
       // The frames until its first hit; null for the later part of a string.
       startup: move.startup === undefined ? null : frames(move.startup, `${where}.startup`),
+      // Where each hit has to be blocked: h, m, l, sm (special mid), ! (unblockable), t (throw).
+      level: move.level === undefined ? null : hits(move.level, `${where}.level`),
       // A situation without uses is left out of the file.
       ...used(
         SITUATIONS.map((key) => move[key] ?? 0),
