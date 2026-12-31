@@ -1,5 +1,5 @@
 // <!-- check-allow: ranked -->
-import { pictures } from '/assets/js/ranked-art.mjs?v=262a2c9807';
+import { pictures } from '/assets/js/ranked-art.mjs?v=0c8a4c34e2';
 import { CHARACTERS, characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 export function characterBadge(character) {

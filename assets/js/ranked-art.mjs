@@ -1,16 +1,14 @@
 // <!-- check-allow: ranked -->
-// Each character's portrait and select-screen render. A missing portrait leaves the character's chip, a short code on
-// the character's own colour. A rank is its name in its tier's colour.
+// Each character's portrait and select-screen render, and each rank's plate. A missing portrait leaves the character's
+// chip, a short code on the character's own colour; a missing plate leaves the rank's name in its tier's colour.
 import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 // Where each picture is served, or null when the build has none.
 export const pictures = {
   portrait: (id) => `/assets/portraits/${id}.png`,
   render: (name) => `/assets/renders/${name}.webp`,
-  plate: null,
+  plate: (rankId) => `/assets/rank-plates/${rankId}.png`,
 };
-
-export const artOn = () => pictures.plate !== null;
 
 // Each character's code and colour, in roster order: twelve hues at three depths, so neighbours never share a hue and
 // characters that share one differ in depth. White on every colour is over 5:1.

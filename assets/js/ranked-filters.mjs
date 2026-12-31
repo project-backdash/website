@@ -1,6 +1,6 @@
 // <!-- check-allow: ranked -->
 import { fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, select } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { el, select } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
 
 export const REGIONS = [
   ['', 'All regions'],

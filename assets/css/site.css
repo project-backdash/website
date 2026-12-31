@@ -3409,3 +3409,54 @@ pre code {
     color: #000;
   }
 }
+
+/* A rank's plate, wherever a rank is shown. */
+img.rank-plate {
+  display: block;
+  flex: none;
+  width: 88px;
+  height: 44px;
+  object-fit: contain;
+}
+.top-badge img.rank-plate,
+.rk-badge img.rank-plate {
+  display: block;
+  width: 88px;
+  height: 44px;
+}
+.rk-dr > span:has(> .rank-plate) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rk-dr img.rank-plate {
+  width: 88px;
+  height: 44px;
+}
+.profile-rank img.rank-plate {
+  width: 144px;
+  height: 72px;
+}
+.rk-who img.rk-sub-rank {
+  display: none;
+}
+@container rk (max-width: 759.98px) {
+  .rk-who img.rk-sub-rank {
+    display: block;
+    width: 60px;
+    height: 30px;
+    margin: 2px 0 0 -2px;
+  }
+}
+@container top-players (max-width: 567.98px) {
+  .top-badge img.rank-plate {
+    width: 60px;
+    height: 30px;
+  }
+}
+@media (max-width: 670px) {
+  .profile-rank img.rank-plate {
+    width: 104px;
+    height: 52px;
+  }
+}

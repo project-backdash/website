@@ -1,7 +1,7 @@
 // <!-- check-allow: ranked -->
 import { characterName, playerPath } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
-import { characterBadge } from '/assets/js/ranked-avatar.mjs?v=413be8766b';
+import { characterBadge } from '/assets/js/ranked-avatar.mjs?v=961c7f03a9';
 
 export const number = (value) =>
   value == null ? '—' : new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);

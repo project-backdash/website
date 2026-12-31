@@ -3,12 +3,12 @@
 // blocked one, throws, punishes and movement, against everyone or against one opponent's character beside the others.
 // Every value is set as text, never as markup.
 import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { select } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { select } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
-import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { el, fmt, section, empty } from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
 import { ACTIONS, BREAKS, STEPS, named } from '/assets/js/playstyle-data.mjs?v=c90ed20094';
-import { choiceList, followed, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=15a4072bcb';
-import { notation } from '/assets/js/playstyle-notation.mjs?v=8ef4c5daf3';
+import { choiceList, followed, frameLine, meter, parts, percent, sideBar, signed } from '/assets/js/playstyle-charts.mjs?v=4f56bebf31';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=44a0c3ca5f';
 import { called, ended, gap, jabs, landed, launches, lowsOf, pressing, prices, sideOf } from '/assets/js/playstyle-read.mjs?v=0f7195971e';
 
 export const FILTERS = [

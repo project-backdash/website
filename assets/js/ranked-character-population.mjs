@@ -3,11 +3,11 @@
 // to the character, is a click away), and where its players stand, one bar per badge.
 import { fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
-import { metricBars } from '/assets/js/ranked-metrics.mjs?v=775a31fbbb';
-import { plate } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
-import { FEW_GAMES } from '/assets/js/matchup-table.mjs?v=f4b55d83a8';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=9439b42bfa';
-import { el, count, percent, note } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { metricBars } from '/assets/js/ranked-metrics.mjs?v=558cba2a16';
+import { plate } from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
+import { FEW_GAMES } from '/assets/js/matchup-table.mjs?v=0a4f0c42e3';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=f3817d19b2';
+import { el, count, percent, note } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
 
 // A section's head: the tab, and a "more" link at its right.
 function head(title, more, href) {

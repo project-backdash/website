@@ -49,15 +49,15 @@ import {
   playerSearch,
   searchForm,
   boardRow,
-  tiered,
-} from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
-import { pictures } from '/assets/js/ranked-art.mjs?v=262a2c9807';
+  rankMark,
+} from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
+import { pictures } from '/assets/js/ranked-art.mjs?v=0c8a4c34e2';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=fb86f4ec38';
 import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=c90ed20094';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
-import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=f4b55d83a8';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=0a4f0c42e3';
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -358,7 +358,7 @@ function hero(ctx, claimed) {
     share.append(shareText);
     share.setAttribute('aria-haspopup', 'dialog');
     share.addEventListener('click', () =>
-      import('/assets/js/ranked-share.mjs?v=98e78675ec').then(
+      import('/assets/js/ranked-share.mjs?v=727c7348d1').then(
         ({ openShare }) => openShare(ctx, { ratingRows, matchupRows }, share),
         () => {
           shareText.textContent = 'Share failed';
@@ -372,7 +372,9 @@ function hero(ctx, claimed) {
   const rank = el('div', 'profile-rank');
   const score = el('div', 'profile-score');
   if (placed(rating)) {
-    rank.append(tiered(el('b', '', rating.rank), rating.rankId));
+    const held = el('b');
+    held.append(rankMark(rating.rank, rating.rankId));
+    rank.append(held);
     const mmr = el('b', '', `${fmt(rating.mmr)} MMR`);
     if (settling(rating.rd, table)) mmr.append(unsure());
     score.append(mmr);
@@ -498,7 +500,7 @@ function overview(ctx, view) {
   ctx.playstyleLoaded
     .then(async () => {
       if (!ctx.playstyle || ctx.playstyle instanceof Error) return null;
-      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=07d2ba07bb');
+      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=a14c86c8b3');
       return playstyleStrip(ctx.playstyle, `${ctx.path}/playstyle`);
     })
     .catch(() => null)
@@ -1447,7 +1449,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=29699caca1');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=25f122d4a1');
     // The ranked games against each character, and the player most of them were against, from the season's sets.
     const record = async (character) => {
       const [rows, sets] = await Promise.all([matchupRows(ctx), season(ctx)]);

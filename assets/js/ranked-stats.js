@@ -1,16 +1,16 @@
 // <!-- check-allow: ranked -->
 // <!-- check-allow: profiles -->
 import { fetchRanked, RANK_BANDS, parsePlayerRoute, StatsError } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, dateLabel } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
-import { seasonLabel } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { el, dateLabel } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
+import { seasonLabel } from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
 
 // Each page loads only its own view: a player page (404.html) never waits for the Stats views, nor they for it.
 const VIEWS = {
-  players: () => import('/assets/js/ranked-views.mjs?v=541c777a64').then((m) => m.playersView),
-  matchups: () => import('/assets/js/ranked-views.mjs?v=541c777a64').then((m) => m.matchupsView),
-  characters: () => import('/assets/js/ranked-characters.mjs?v=9c878dcbc7').then((m) => m.charactersView),
-  ranks: () => import('/assets/js/ranked-population.mjs?v=c628191e0f').then((m) => m.populationView),
+  players: () => import('/assets/js/ranked-views.mjs?v=afecc92728').then((m) => m.playersView),
+  matchups: () => import('/assets/js/ranked-views.mjs?v=afecc92728').then((m) => m.matchupsView),
+  characters: () => import('/assets/js/ranked-characters.mjs?v=6b0341d26d').then((m) => m.charactersView),
+  ranks: () => import('/assets/js/ranked-population.mjs?v=f14a0fe326').then((m) => m.populationView),
 };
 
 async function mount(root, view) {
@@ -83,7 +83,7 @@ const route = parsePlayerRoute(location.pathname);
 const playerRoute = document.querySelector('[data-player-route]');
 const root = document.querySelector('[data-ranked-view]');
 if (route && playerRoute)
-  import('/assets/js/ranked-player.mjs?v=0c51ce19f9').then(({ playerPage }) =>
+  import('/assets/js/ranked-player.mjs?v=3e6e1eb69b').then(({ playerPage }) =>
     playerPage(document.querySelector('main'), route, playerRoute.dataset.playerRoute),
   );
 else if (playerRoute) document.documentElement.classList.remove('is-player');

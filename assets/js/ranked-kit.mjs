@@ -4,8 +4,8 @@
 // player terms, portraits (or chips) and plates, the rank table, the "This is me" choice, set rows and the player
 // search.
 import { CHARACTERS, characterName, playerPath, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
-import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=262a2c9807';
+import { el } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
+import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=0c8a4c34e2';
 
 export { el };
 
@@ -107,7 +107,7 @@ export const isPlacing = (row) =>
   int(row?.placementSets) != null &&
   int(row?.placementTotal) > 0 &&
   row.placementSets < row.placementTotal;
-export function plate(rankId, { label = '', className = '' } = {}) {
+export function plate(rankId, { label = '', className = '', missing = null } = {}) {
   if (!isRankId(rankId) || !pictures.plate) return null;
   const image = el('img', className);
   image.src = pictures.plate(rankId);
@@ -116,8 +116,13 @@ export function plate(rankId, { label = '', className = '' } = {}) {
   image.height = 96;
   image.decoding = 'async';
   image.loading = 'lazy';
-  image.addEventListener('error', () => image.remove());
+  image.addEventListener('error', () => (missing ? image.replaceWith(missing()) : image.remove()));
   return image;
+}
+// A rank as its plate, or as its name when there is no plate for it.
+export function rankMark(rank, rankId, className = '') {
+  const name = () => tiered(el('span', className, rank ?? ''), rankId);
+  return plate(rankId, { label: rank ?? '', className: `rank-plate ${className}`.trim(), missing: name }) ?? name();
 }
 // A rank's name marked with its tier, which colours it where the art is off.
 export function tiered(node, rankId) {

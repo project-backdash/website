@@ -157,7 +157,7 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rk-player .result-row {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto 54px 14px;
+  grid-template-columns: minmax(0, 1fr) auto 68px 14px;
   align-items: center;
   gap: 8px;
   min-height: 68px;
@@ -175,7 +175,7 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .rk-player .result-row:is(:hover,[aria-expanded=true]) { background: var(--gold-wash); }
 .result-row .rk-faint { font-size: 14px; }
 .result-row .rk-s-res, .result-row .rk-s-delta { display: grid; text-align: right; justify-items: end; }
-.result-row .rk-s-delta span, .result-row .rk-res { font-size: 14px; }
+.result-row .rk-s-delta span, .result-row .rk-res { font-size: 14px; white-space: nowrap; }
 .result-row .rk-sc { font: 700 18px var(--font-ui); }
 .result-row .rk-s-more { width: 14px; }
 .result-row[aria-expanded=true] .rk-s-more { transform: rotate(180deg); }

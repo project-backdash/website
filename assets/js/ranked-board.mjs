@@ -15,7 +15,7 @@ import {
   ago,
   shortDate,
   seasonLabel,
-  plate,
+  rankMark,
   rankTable,
   settling,
   unsure,
@@ -29,10 +29,9 @@ import {
   isRankId,
   bar,
   tiered,
-} from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+} from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
 import { nameInto } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
-import { artOn } from '/assets/js/ranked-art.mjs?v=262a2c9807';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
 
 const root = document.querySelector('[data-board]');
 const base = root.dataset.rankedApi;
@@ -142,7 +141,7 @@ function landing() {
     ['#', 'rk-r'],
     ['Player', ''],
     ['Region', 'rk-reg'],
-    [artOn() ? 'Badge' : 'Rank', 'rk-badge'],
+    ['Rank', 'rk-badge'],
     ['MMR', 'rk-r rk-mmrc'],
     ['Sets W–L', 'rk-r rk-wlc'],
     ['Win', 'rk-r'],
@@ -178,17 +177,12 @@ function landing() {
     if (row.player.tag) names.append(el('span', 'rk-tag', `#${row.player.tag}`));
     // Keep both full names when the rank and character share the line below a player.
     const sub = el('span', 'rk-sub', characterName(row.character));
-    if (row.rank) sub.append(tiered(el('span', 'rk-sub-rank', row.rank), row.rankId));
+    if (row.rank) sub.append(rankMark(row.rank, row.rankId, 'rk-sub-rank'));
     names.append(sub);
     who.append(names);
     if (mine) who.append(you());
     const badge = el('span', 'rk-badge');
-    const image = plate(row.rankId, { label: row.rank ?? '' });
-    if (image) {
-      image.title = row.rank ?? '';
-      badge.append(image);
-    }
-    badge.append(tiered(el('span', 'rk-bn', row.rank ?? ''), row.rankId));
+    badge.append(rankMark(row.rank, row.rankId, 'rk-bn'));
     const mmr = el('span', 'rk-mmr rk-mmrc rk-r', fmt(row.mmr));
     const sets = row.wins + row.losses;
     const won = el('span', 'rk-wr rk-r', sets ? pct(row.wins, row.losses) : '–');
@@ -339,9 +333,10 @@ function landing() {
       for (const row of present) {
         const index = Number(row.rankId.slice(5));
         const line = tiered(el('div', 'rk-dr' + (row.rankId === myBadge ? ' is-you' : '')), row.rankId);
-        const title = el('span', '', row.rank ?? '');
+        const title = el('span');
+        title.append(rankMark(row.rank, row.rankId));
         if (row.rankId === myBadge) title.append(' ', you());
-        line.append(...(artOn() ? [plate(row.rankId) ?? el('span')] : []), title);
+        line.append(title);
         if (lines)
           line.append(
             el(
@@ -371,16 +366,17 @@ function landing() {
       for (let at = index; at <= 34; at++) above += players(at);
       const cell = (cap, value) => {
         const box = el('div');
-        box.append(el('div', 'rk-cap', cap), el('div', 'rk-v', value));
+        const held = el('div', 'rk-v');
+        held.append(value);
+        box.append(el('div', 'rk-cap', cap), held);
         return box;
       };
       readout.replaceChildren(
-        ...(artOn() ? [plate(`rank_${String(index).padStart(2, '0')}`) ?? el('span')] : []),
-        tiered(cell(artOn() ? 'Badge' : 'Rank', name(index)), `rank_${String(index).padStart(2, '0')}`),
+        cell('Rank', rankMark(name(index), `rank_${String(index).padStart(2, '0')}`)),
         ...(lines ? [cell('From', index === 1 ? 'the start' : `${fmt(lines[index].from)} MMR`)] : []),
         cell('Players', fmt(n)),
         cell('Top', n ? `${Math.round((100 * above) / placed)}% · ${fmt(above)}/${fmt(placed)}` : '–'),
-        el('span', 'rk-faint', index === home ? 'Your badge' : ''),
+        el('span', 'rk-faint', index === home ? 'Your rank' : ''),
       );
       bars.setAttribute('aria-valuenow', String(index));
       bars.setAttribute('aria-valuetext', `${name(index)}, ${fmt(n)} players, ${fmt(above)} of ${fmt(placed)} at or above`);
@@ -414,7 +410,7 @@ function landing() {
     for (const [from, word, to] of [
       [1, 'Kyu', 9],
       [10, 'Dan', 16],
-      [17, even ? `${step} MMR a badge` : '', 32],
+      [17, even ? `${step} MMR a rank` : '', 32],
     ]) {
       const group = el('div');
       group.append(el('b', '', name(from)), el('span', '', word), el('b', '', name(to)));

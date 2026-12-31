@@ -1,6 +1,6 @@
 // <!-- check-allow: ranked -->
-import { el } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
-import { tierOf } from '/assets/js/ranked-art.mjs?v=262a2c9807';
+import { el } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
+import { tierOf } from '/assets/js/ranked-art.mjs?v=0c8a4c34e2';
 
 export function summaryFacts(entries) {
   const grid = el('dl', 'ranked-metrics panel tiles');
@@ -22,18 +22,18 @@ export function metricBars(title, rows) {
   const max = Math.max(...rows.map((row) => row.value ?? 0), 0);
   for (const row of rows) {
     const item = el('li'),
-      label = el(row.url ? 'a' : 'span', 'ranked-bar-label', row.name);
+      label = el(row.url ? 'a' : 'span', 'ranked-bar-label', row.image ? '' : row.name);
     // A rank's bar carries its tier, which colours its name and bar where the art is off.
     const tier = tierOf(row.rankId);
     if (tier) item.dataset.tier = tier.id;
     if (row.url) label.href = row.url;
-    if (row.detail) label.append(el('small', 'ranked-sub', row.detail));
     if (row.image) {
-      row.image.classList.add('ranked-bar-plate');
-      row.image.alt = '';
-      item.append(row.image);
-      item.classList.add('has-plate');
+      row.image.classList.add('rank-plate');
+      row.image.alt = row.name;
+      row.image.addEventListener('error', () => label.prepend(row.name));
+      label.append(row.image);
     }
+    if (row.detail) label.append(el('small', 'ranked-sub', row.detail));
     const track = el('span', 'ranked-bar-track'),
       bar = el('span', 'ranked-bar-fill');
     bar.style.width = `${max ? ((row.value ?? 0) / max) * 100 : 0}%`;

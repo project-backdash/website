@@ -1,6 +1,6 @@
 // <!-- check-allow: ranked -->
-import { el, number, percent } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
-import { face } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { el, number, percent } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
+import { face } from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
 import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 export const FEW_GAMES = 10;

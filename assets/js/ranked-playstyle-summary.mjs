@@ -3,12 +3,12 @@
 // of the game, weaknesses and strengths, and the same figures against each opponent. Every value is set as text, never
 // as markup.
 import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
-import { meter, percent } from '/assets/js/playstyle-charts.mjs?v=15a4072bcb';
-import { notation } from '/assets/js/playstyle-notation.mjs?v=8ef4c5daf3';
+import { el, empty, fmt, link, record as score, section } from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
+import { meter, percent } from '/assets/js/playstyle-charts.mjs?v=4f56bebf31';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=44a0c3ca5f';
 import { without } from '/assets/js/playstyle-data.mjs?v=c90ed20094';
 import { clearlyApart, figures, lead, mostlyAgainst, practise, works } from '/assets/js/playstyle-read.mjs?v=0f7195971e';
-import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=3f29a661a6';
+import { FEW_GAMES, block, bookBlock, moreButton, pair, punishedBlock, table } from '/assets/js/ranked-playstyle-views.mjs?v=6f6f4dc237';
 
 const TABS = [['offense', 'Offense'], ['defense', 'Defense'], ['movement', 'Movement']];
 const TOP_OPPONENTS = 10;

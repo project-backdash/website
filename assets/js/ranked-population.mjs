@@ -1,9 +1,9 @@
 // <!-- check-allow: ranked -->
 import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { REGIONS } from '/assets/js/ranked-filters.mjs?v=3911acd264';
-import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
-import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=775a31fbbb';
-import { plate, tiered } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { REGIONS } from '/assets/js/ranked-filters.mjs?v=01507c7ff1';
+import { el, select, characterOptions, table, number, count, percent, note } from '/assets/js/ranked-ui.mjs?v=1ae30efd85';
+import { summaryFacts, metricBars } from '/assets/js/ranked-metrics.mjs?v=558cba2a16';
+import { plate, rankMark } from '/assets/js/ranked-kit.mjs?v=0bc802c74f';
 
 export function populationView(app) {
   let character = app.params.get('character') || '',
@@ -18,7 +18,7 @@ export function populationView(app) {
           [data.unit === 'players' ? 'Players' : 'Characters', number(data.total)],
           [
             'Most common rank',
-            tiered(el('span', '', largest.rank ?? 'Unranked'), largest.rankId),
+            rankMark(largest.rank ?? 'Unranked', largest.rankId),
             percent(largest.share),
           ],
         ]),
