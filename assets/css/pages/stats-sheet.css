@@ -180,6 +180,26 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
 .result-row .rk-s-more { width: 14px; }
 .result-row[aria-expanded=true] .rk-s-more { transform: rotate(180deg); }
 .rk-player .rk-set-detail { padding: 12px 4px; }
+/* A character's portrait before its name in a list. */
+.with-face { display: flex; align-items: center; gap: 12px; min-width: 0; }
+a.with-face, .matchup-table .with-face { display: inline-flex; }
+.with-face > .rk-face { flex: none; width: 40px; height: 40px; }
+.with-face > :not(.rk-face) { min-width: 0; }
+
+/* The character stands beside the name, and above it on a phone. */
+.profile > .profile-art {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 210px;
+  margin-bottom: -26px;
+  object-fit: cover;
+  object-position: 50% 0;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.profile:has(> .profile-art) > .identity { grid-row: 2; }
+.profile:has(> .profile-art) > .standing { grid-row: 2; }
+.profile:has(> .profile-art) > :is(.profile-rank, .profile-score) { grid-row: 3; }
 @container rk (min-width: 810px) {
   .profile { grid-template-columns: minmax(0,1fr) auto auto auto; column-gap: 42px; font-size: 17px; }
   .profile .rk-hero-name { font-size: 52px; }
@@ -191,6 +211,12 @@ body.field:has(.rk-player, .rk-landing, [data-ranked-view="characters"], [data-r
   .profile-score b { font-size: 28px; }
   .profile-columns { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto 1fr; }
   .profile-columns > :nth-child(2) { grid-row: 1/3; grid-column: 2; }
+}
+@container rk (min-width: 810px) {
+  .profile:has(> .profile-art) { position: relative; min-height: 270px; padding-left: 286px; align-content: center; column-gap: 32px; }
+  .profile > .profile-art { grid-area: auto; position: absolute; left: 0; bottom: 0; width: 270px; height: 290px; margin: 0; }
+  .profile:has(> .profile-art) > :is(.identity, .standing, .profile-rank, .profile-score) { grid-row: 1; }
+  .profile:has(> .profile-art) .rk-hero-name { font-size: 46px; }
 }
 @media (max-width: 670px) {
   :is(.rk-player, .rk-landing, .ranked-stats) .tabs { gap: 0 5px; justify-content: space-between; }

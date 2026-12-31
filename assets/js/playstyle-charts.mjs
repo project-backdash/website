@@ -2,9 +2,9 @@
 // The Playstyle tab's pictures: the moves placed on the frames they leave when blocked, what follows a block, throw
 // breaks as bars and movement as directions. Every number in them is
 // also written beside them or in a list, and every value is set as text, never as markup.
-import { el, fmt } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { el, fmt } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
-import { notation } from '/assets/js/playstyle-notation.mjs?v=1aab424e27';
+import { notation } from '/assets/js/playstyle-notation.mjs?v=8ef4c5daf3';
 
 function svg(tag, attributes = {}, ...content) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);

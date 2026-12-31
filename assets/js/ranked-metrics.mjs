@@ -1,6 +1,6 @@
 // <!-- check-allow: ranked -->
-import { el } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
-import { tierOf } from '/assets/js/ranked-art.mjs?v=0a29936e51';
+import { el } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { tierOf } from '/assets/js/ranked-art.mjs?v=262a2c9807';
 
 export function summaryFacts(entries) {
   const grid = el('dl', 'ranked-metrics panel tiles');

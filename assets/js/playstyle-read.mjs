@@ -3,7 +3,7 @@
 // changes against each opponent, and what to practise. Counts in, words and numbers out: no page here. Every line is
 // worked out from the counts, so it holds for every player, and none is said from too few.
 import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { BREAKS, ENDS, named, without } from '/assets/js/playstyle-data.mjs?v=f580b7d624';
+import { BREAKS, ENDS, named, without } from '/assets/js/playstyle-data.mjs?v=c90ed20094';
 
 const HANDFUL = 10;
 const FEW = 30;

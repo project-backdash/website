@@ -1,12 +1,12 @@
 // <!-- check-allow: ranked -->
 import { characterName, RANK_BANDS, CHARACTERS, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, number, count, percent, note, select, characterOptions, section, utcDay } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
-import { plate } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
-import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=a3a56c7e8b';
-import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=bfe18dce39';
+import { el, number, count, percent, note, select, characterOptions, section, utcDay } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { face, plate } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=f4b55d83a8';
+import { gameFilters, gameQuery } from '/assets/js/ranked-filters.mjs?v=3911acd264';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
-import { metricBars } from '/assets/js/ranked-metrics.mjs?v=43685097eb';
-import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=265b2345c2';
+import { metricBars } from '/assets/js/ranked-metrics.mjs?v=775a31fbbb';
+import { characterPopulation } from '/assets/js/ranked-character-population.mjs?v=c7eb0d7634';
 
 const COLUMNS = ['name', 'games', 'pickRate', 'winRate'];
 
@@ -27,7 +27,8 @@ export function charactersView(app) {
     if (!rows.length || (character && !data.games))
       return app.content.append(note('No Ranked games for these filters yet.'));
     const characterLink = (id) => {
-      const link = el('a', '', characterName(id));
+      const link = el('a', 'with-face');
+      link.append(face(id, 40), characterName(id));
       const search = new URLSearchParams({ ...query, character: id });
       if (band !== 'all') search.set('rankBand', band);
       link.href = '/stats/characters/?' + search;

@@ -2,8 +2,8 @@
 // <!-- check-allow: ranked -->
 import { showLoading } from '/assets/js/ranked-loading.mjs?v=78371fcc9f';
 import { fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { face } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=dbcc0fd056';
+import { face } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=9439b42bfa';
 import { dailySeries } from '/assets/js/stats-days.mjs?v=194b68cf83';
 
 const TOTALS = [

@@ -4,8 +4,8 @@
 // player terms, portraits (or chips) and plates, the rank table, the "This is me" choice, set rows and the player
 // search.
 import { CHARACTERS, characterName, playerPath, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
-import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=0a29936e51';
+import { el } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { pictures, chipOf, tierOf } from '/assets/js/ranked-art.mjs?v=262a2c9807';
 
 export { el };
 
@@ -79,12 +79,8 @@ export function face(character, size = 40, { label = '', className = '' } = {}) 
   // Rows and grids hold many portraits; only the player header's is wanted at once.
   if (size < 120) image.loading = 'lazy';
   image.className = cls;
-  // A portrait that fails to load leaves the empty frame, never a broken image.
-  image.addEventListener('error', () => {
-    const blank = el('span', cls);
-    blank.setAttribute('aria-hidden', 'true');
-    image.replaceWith(blank);
-  });
+  // A portrait that fails to load leaves the chip, never a broken image.
+  image.addEventListener('error', () => image.replaceWith(chip(id, cls, label)));
   return image;
 }
 // A character's chip in a portrait's place and size: its code on its colour. It is named where the portrait was.

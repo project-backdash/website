@@ -4,9 +4,9 @@
 // the service does not send reads "–", never 0. A part whose answer does not come keeps its place, says so and tries
 // again.
 import { characterName, setPath, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, fmt, signed, ago, face } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { el, fmt, signed, ago, face } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
-import { drawTopPlayers } from '/assets/js/top-players.mjs?v=dbcc0fd056';
+import { drawTopPlayers } from '/assets/js/top-players.mjs?v=9439b42bfa';
 
 const root = document.querySelector('[data-hub]');
 const base = root.dataset.rankedApi;

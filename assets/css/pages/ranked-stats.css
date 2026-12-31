@@ -338,6 +338,14 @@
   overflow-wrap: anywhere;
 }
 
+.character-badge:has(> img) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 0;
+}
+.character-badge > img { flex: none; width: 28px; height: 28px; border-radius: 2px 0 0 2px; object-fit: cover; }
+
 /* Players: the found players as rows in a panel, the row under the pointer washed gold as on the board. */
 .ranked-results {
   margin: 0;

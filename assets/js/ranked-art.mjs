@@ -1,14 +1,16 @@
 // <!-- check-allow: ranked -->
-// The game's own pictures (each character's portrait and select-screen render, and the rank plates) and what stands
-// in for them. A build with the art off (build.mjs, ART) cuts the marked block, so its pages hold no address of any of
-// those pictures: a character is then its chip, a short code on the character's own colour, and a rank is its name in
-// its tier's colour. The chips and tiers are here in both builds.
+// Each character's portrait and select-screen render. A missing portrait leaves the character's chip, a short code on
+// the character's own colour. A rank is its name in its tier's colour.
 import { CHARACTERS } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 // Where each picture is served, or null when the build has none.
-export const pictures = { portrait: null, render: null, plate: null };
+export const pictures = {
+  portrait: (id) => `/assets/portraits/${id}.png`,
+  render: (name) => `/assets/renders/${name}.webp`,
+  plate: null,
+};
 
-export const artOn = () => pictures.portrait !== null;
+export const artOn = () => pictures.plate !== null;
 
 // Each character's code and colour, in roster order: twelve hues at three depths, so neighbours never share a hue and
 // characters that share one differ in depth. White on every colour is over 5:1.

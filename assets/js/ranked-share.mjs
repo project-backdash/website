@@ -5,7 +5,7 @@
 // inside and Esc closes it. Options with nothing to show for the chosen character are hidden, and the choices are
 // remembered in this browser for the next card.
 import { characterName, profileEndpoint, fetchRanked } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, face, loading } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+import { el, face, loading } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
 import {
   FORMATS,
   ACCENTS,
@@ -25,7 +25,7 @@ import {
   fileName,
   readChoices,
   keepChoices,
-} from '/assets/js/ranked-card.mjs?v=f4a8f3fcfd';
+} from '/assets/js/ranked-card.mjs?v=1c79fd162d';
 
 const CLOSE_ICON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';

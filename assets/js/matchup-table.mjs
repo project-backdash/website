@@ -1,5 +1,6 @@
 // <!-- check-allow: ranked -->
-import { el, number, percent } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { el, number, percent } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
+import { face } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
 import { characterName } from '/assets/js/ranked-data.mjs?v=8db1fad070';
 
 export const FEW_GAMES = 10;
@@ -50,7 +51,8 @@ export function matchupTable({ player = false, href, caption = 'Matchups' } = {}
       const tr = body.insertRow();
       const who = el('th');
       who.scope = 'row';
-      const title = el(href ? 'a' : 'span', '', name(row));
+      const title = el(href ? 'a' : 'span', 'with-face');
+      title.append(face(row.opponentCharacter, 40), name(row));
       if (href) title.href = href(row.opponentCharacter);
       who.append(title);
       const few = row.games < FEW_GAMES;

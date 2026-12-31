@@ -5,8 +5,8 @@
 // row opens the player's page. A long name wraps at its natural breaks and steps down a size when a part is too wide
 // for its column (player-name.mjs); the list fits its names again whenever it changes width.
 import { characterName, playerPath } from '/assets/js/ranked-data.mjs?v=8db1fad070';
-import { el, fmt, pct, record, face, plate, tiered, regionCode } from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
-import { artOn } from '/assets/js/ranked-art.mjs?v=0a29936e51';
+import { el, fmt, pct, record, face, plate, tiered, regionCode } from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { artOn } from '/assets/js/ranked-art.mjs?v=262a2c9807';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 
 const refit = new ResizeObserver((entries) => {

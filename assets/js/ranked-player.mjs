@@ -5,6 +5,7 @@
 // /player/Name-1234/set/<id>.
 // Parts the stats service does not send yet stay hidden until it does.
 import {
+  CHARACTERS,
   characterName,
   playerPath,
   setPath,
@@ -49,13 +50,14 @@ import {
   searchForm,
   boardRow,
   tiered,
-} from '/assets/js/ranked-kit.mjs?v=2ec4faab75';
+} from '/assets/js/ranked-kit.mjs?v=8cbeccffd1';
+import { pictures } from '/assets/js/ranked-art.mjs?v=262a2c9807';
 import { nameInto, fitNames } from '/assets/js/player-name.mjs?v=f4f589f1dc';
 import { seasonSets, recordOf, byCharacter, byMatchup, ratingBy, rivalKey } from '/assets/js/ranked-season.mjs?v=fb86f4ec38';
-import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=f580b7d624';
-import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=b4c7b0e02a';
+import { playstyleAddress, fetchPlaystyle } from '/assets/js/playstyle-data.mjs?v=c90ed20094';
+import { select, characterOptions } from '/assets/js/ranked-ui.mjs?v=7ed399619b';
 import { sortable } from '/assets/js/table-sort.mjs?v=270571b88d';
-import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=a3a56c7e8b';
+import { FEW_GAMES, matchupTable } from '/assets/js/matchup-table.mjs?v=f4b55d83a8';
 
 const CHEVRON =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -290,6 +292,19 @@ function ratingRows(ctx, character) {
   return ctx.cache.get(key);
 }
 
+// The character of the header's rank, or the player's most played one, beside the name.
+function heroArt(box, ...characters) {
+  const character = characters.find((id) => CHARACTERS.includes(id));
+  if (!character) return;
+  const image = el('img', 'profile-art');
+  image.alt = characterName(character);
+  image.width = 672;
+  image.height = 720;
+  image.addEventListener('error', () => image.remove());
+  image.src = pictures.render(character);
+  box.append(image);
+}
+
 function hero(ctx, claimed) {
   const { profile, table, own } = ctx;
   const player = profile.player;
@@ -305,6 +320,7 @@ function hero(ctx, claimed) {
   const last = profile.recentSets?.[0]?.date ?? profile.ratingHistory[0]?.date;
   main.append(title, el('p', '', [seasonLabel(profile), regionName(own.region)].filter(Boolean).join(' · ')));
   box.append(main);
+  heroArt(box, rating?.character, player.avatarCharacter);
   if (own.position) {
     const place = link('', '/ranked/', 'standing');
     place.append(el('b', '', `#${fmt(own.position)}`), el('span', '', 'Global'));
@@ -342,7 +358,7 @@ function hero(ctx, claimed) {
     share.append(shareText);
     share.setAttribute('aria-haspopup', 'dialog');
     share.addEventListener('click', () =>
-      import('/assets/js/ranked-share.mjs?v=804299b89d').then(
+      import('/assets/js/ranked-share.mjs?v=98e78675ec').then(
         ({ openShare }) => openShare(ctx, { ratingRows, matchupRows }, share),
         () => {
           shareText.textContent = 'Share failed';
@@ -482,7 +498,7 @@ function overview(ctx, view) {
   ctx.playstyleLoaded
     .then(async () => {
       if (!ctx.playstyle || ctx.playstyle instanceof Error) return null;
-      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=9bab3a86f7');
+      const { playstyleStrip } = await import('/assets/js/ranked-playstyle-summary.mjs?v=07d2ba07bb');
       return playstyleStrip(ctx.playstyle, `${ctx.path}/playstyle`);
     })
     .catch(() => null)
@@ -1115,8 +1131,10 @@ function characterTable(ctx, season) {
     const games = fmt(count) + (setRec ? ' set' : ' game') + (count === 1 ? '' : 's');
     const pending = season === undefined && ctx.hasSets;
     const rank = placed(row) ? row.rank : Number.isFinite(row.mmr) ? 'Placing' : 'Unranked';
-    const name = el('span');
-    name.append(el('b', '', characterName(row.character)), el('small', '', pending ? rank : `${rank} · ${games}`));
+    const name = el('span', 'with-face');
+    const words = el('span');
+    words.append(el('b', '', characterName(row.character)), el('small', '', pending ? rank : `${rank} · ${games}`));
+    name.append(face(row.character, 40), words);
     const mmr = el('b', '', placed(row) ? fmt(row.mmr) : '–');
     if (placed(row) && settling(row.rd, table)) mmr.append(unsure());
     const rate = setRec ? pct(wins, losses) : row.winRate == null ? '–' : Math.round(row.winRate * 100) + '%';
@@ -1201,12 +1219,12 @@ function setRow(ctx, set) {
     el('span', `rk-res ${won ? 'rk-win' : 'rk-loss'}`, won ? 'Win' : 'Loss'),
     el('span', 'rk-sc', setScore(set)),
   );
-  const opp = el('span', 'rk-s-opp');
+  const opp = el('span', 'rk-s-opp with-face');
   const names = el('span', 'rk-n');
   names.append(el('b', '', other.player.name));
   if (other.player.tag) names.append(' ', el('span', 'rk-faint', `#${other.player.tag}`));
   names.append(el('span', 'rk-sub', `${characterName(mine.character)} vs ${characterName(other.character)}`));
-  opp.append(names);
+  opp.append(face(other.character, 40), names);
   const games = el('span', 'rk-s-games');
   games.append(gameLetters(set));
   const delta = el('span', 'rk-s-delta');
@@ -1429,7 +1447,7 @@ async function playstyleView(ctx, view) {
   panel.append(loading('Loading playstyle'));
   if (!ctx.playstyle) return;
   try {
-    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=27c67be37e');
+    const { playstyleTab } = await import('/assets/js/ranked-playstyle.mjs?v=29699caca1');
     // The ranked games against each character, and the player most of them were against, from the season's sets.
     const record = async (character) => {
       const [rows, sets] = await Promise.all([matchupRows(ctx), season(ctx)]);
